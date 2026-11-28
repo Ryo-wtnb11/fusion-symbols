@@ -1766,19 +1766,32 @@ pub(crate) fn product_multiplicity<E>(
 /// The rounded unit-(+1) composite view of a product query's Radical
 /// leaves (two or more), in the Product tier. Its authority is the leaves'
 /// exact blocks and the deterministic composition: no composite exact entry
-/// is stored, and `compute` claims no view.
+/// is stored, and `compute` claims no view. On a miss, `absent` first gives
+/// a zero channel's view, which is returned without an entry.
 pub(crate) fn composed<E>(
     symbol: SymbolKind,
     leaves: &LeafBuf<'_>,
+    absent: impl FnOnce() -> Result<Option<View>, E>,
     compute: impl FnOnce() -> Result<View, E>,
 ) -> Result<View, E> {
     let key = ComposedRef { symbol, leaves };
+    let project = |value: &ProductValue| match value {
+        ProductValue::Composite(view) => view.clone(),
+        _ => unreachable!("a composite key stores a view"),
+    };
+    if let Some(view) = CACHE_PRODUCT.get_with(&key, project) {
+        return Ok(view);
+    }
+    // A zero channel is rebuilt rather than retained: inadmissible keys far
+    // outnumber admissible ones and would evict them. It is checked after the
+    // lookup, not before, so a warm admissible query pays no multiplicity
+    // lookups or product dual.
+    if let Some(zero) = absent()? {
+        return Ok(zero);
+    }
     CACHE_PRODUCT.get_or_try_sweep(
         &key,
-        |value| match value {
-            ProductValue::Composite(view) => view.clone(),
-            _ => unreachable!("a composite key stores a view"),
-        },
+        project,
         || ProductTierKey::Composed(key.to_key()),
         |_| compute().map(ProductValue::Composite),
     )
