@@ -208,14 +208,39 @@ impl Exact {
         };
         SignedSqrtRational::from_prefactor_radical(s, radicand)
     }
+
+    /// `(negative, k)` with `|value| = 2^(-k/2)`; `None` for zero.
+    fn sign_and_exponent(self) -> Option<(bool, i32)> {
+        match self {
+            Self::Zero => None,
+            Self::One(n) => Some((n, 0)),
+            Self::Root(n) => Some((n, 1)),
+            Self::Half(n) => Some((n, 2)),
+        }
+    }
 }
 
-/// The exact F-symbol `F^{abc}_d[e, f]`, the one authority of the CU(1) F,
-/// A and B values; exact `0` when a vertex is inadmissible.
-///
-/// `cu1irrep.jl:Fsymbol`, branch for branch: `1` when `a`, `b` or `c` is
-/// `0+` or two of them are `0-`; `±1` when one is `0-`; then entries `±1`,
-/// `±1/2`, `±√2/2` or `0` for charged `a`, `b`, `c`.
+/// `±2^(h/2)` correctly rounded, `+0.0` for `None`: a power of two, or the
+/// rounded `√2` scaled by one (exact, as `|h|` is small).
+fn round_signed_sqrt_pow2(value: Option<(bool, i32)>) -> f64 {
+    let Some((negative, h)) = value else {
+        return 0.0;
+    };
+    let scale = 2f64.powi(h.div_euclid(2));
+    let magnitude = if h.rem_euclid(2) == 1 {
+        std::f64::consts::SQRT_2 * scale
+    } else {
+        scale
+    };
+    if negative {
+        -magnitude
+    } else {
+        magnitude
+    }
+}
+
+/// The exact F-symbol `F^{abc}_d[e, f]` as a radical, for the exact
+/// composition route; the scalar queries round [`f_entry`] directly.
 pub(crate) fn exact_f(
     a: &CU1Irrep,
     b: &CU1Irrep,
@@ -224,37 +249,54 @@ pub(crate) fn exact_f(
     e: &CU1Irrep,
     f: &CU1Irrep,
 ) -> SignedSqrtRational {
+    f_entry(a, b, c, d, e, f).value()
+}
+
+/// The F-symbol `F^{abc}_d[e, f]`, the one authority of the CU(1) F, A and
+/// B values; `0` when a vertex is inadmissible.
+///
+/// `cu1irrep.jl:Fsymbol`, branch for branch: `1` when `a`, `b` or `c` is
+/// `0+` or two of them are `0-`; `±1` when one is `0-`; then entries `±1`,
+/// `±1/2`, `±√2/2` or `0` for charged `a`, `b`, `c`.
+fn f_entry(
+    a: &CU1Irrep,
+    b: &CU1Irrep,
+    c: &CU1Irrep,
+    d: &CU1Irrep,
+    e: &CU1Irrep,
+    f: &CU1Irrep,
+) -> Exact {
     if [(a, b, e), (e, c, d), (b, c, f), (a, f, d)]
         .iter()
         .any(|&(a, b, c)| n(a, b, c) == 0)
     {
-        return Exact::Zero.value();
+        return Exact::Zero;
     }
     let (a, b, c, d, e, f) = (*a, *b, *c, *d, *e, *f);
     let (op, om) = (CU1Irrep::VACUUM, CU1Irrep::PSEUDOSCALAR);
     let q = |x: CU1Irrep| i64::from(x.twice_charge);
     if a == op || b == op || c == op {
-        return Exact::One(false).value();
+        return Exact::One(false);
     }
     // `(a == b == om) || (a == c == om) || (b == c == om)`.
     if [a, b, c].iter().filter(|&&x| x == om).count() >= 2 {
-        return Exact::One(false).value();
+        return Exact::One(false);
     }
     let sign = Exact::One;
     if a == om {
-        return Exact::value(sign(q(d) != 0 && q(d) == q(c) - q(b)));
+        return sign(q(d) != 0 && q(d) == q(c) - q(b));
     }
     if b == om {
-        return Exact::value(sign(q(d) == (q(a) - q(c)).abs()));
+        return sign(q(d) == (q(a) - q(c)).abs());
     }
     if c == om {
-        return Exact::value(sign(q(d) == q(a) - q(b)));
+        return sign(q(d) == q(a) - q(b));
     }
     // From here on a, b, c are charged. `T(sqrt(2) / 2)` in TensorKitSectors.
     let s = Exact::Root(false);
     let m = Exact::Root(true);
     if a == b && b == c {
-        return Exact::value(if d == a {
+        return if d == a {
             if q(e) == 0 {
                 if q(f) == 0 {
                     if f.s == 1 {
@@ -274,10 +316,10 @@ pub(crate) fn exact_f(
             }
         } else {
             Exact::One(false)
-        });
+        };
     }
     if a == b {
-        return Exact::value(if d == c {
+        return if d == c {
             if q(f) == q(b) + q(c) && e.s == 1 {
                 m
             } else {
@@ -285,10 +327,10 @@ pub(crate) fn exact_f(
             }
         } else {
             Exact::One(false)
-        });
+        };
     }
     if b == c {
-        return Exact::value(if d == a {
+        return if d == a {
             if q(e) != q(a) + q(b) && f.s == 1 {
                 m
             } else {
@@ -296,10 +338,10 @@ pub(crate) fn exact_f(
             }
         } else {
             Exact::One(false)
-        });
+        };
     }
     if a == c {
-        return Exact::value(if d == b {
+        return if d == b {
             if q(e) == q(f) {
                 Exact::Zero
             } else {
@@ -307,28 +349,42 @@ pub(crate) fn exact_f(
             }
         } else {
             sign(d.s == 1)
-        });
+        };
     }
-    sign(d == om && q(b) == q(a) + q(c)).value()
+    sign(d == om && q(b) == q(a) + q(c))
 }
 
 /// `A^{ab}_c` (`is_b = false`) or `B^{ab}_c`: `√(d_a d_b/d_c)` times the F of
-/// the unit-leg sextet, under one root, rounded once; `0 × 0` when absent.
+/// the unit-leg sextet, `±2^(h/2)` rounded once; `0 × 0` when absent.
 fn ab_symbol(is_b: bool, a: &CU1Irrep, b: &CU1Irrep, c: &CU1Irrep) -> RBlock<f64> {
     if n(a, b, c) == 0 {
         return RBlock::zeros(0);
     }
-    RBlock::one(ab_exact(is_b, a, b, c).to_f64())
+    let f = ab_f(is_b, a, b, c).sign_and_exponent();
+    RBlock::one(round_signed_sqrt_pow2(
+        f.map(|(negative, k)| (negative, ab_log2_ratio(a, b, c) - k)),
+    ))
+}
+
+/// The F entry of [`ab_symbol`]'s unit-leg sextet.
+fn ab_f(is_b: bool, a: &CU1Irrep, b: &CU1Irrep, c: &CU1Irrep) -> Exact {
+    let one = CU1Irrep::VACUUM;
+    if is_b {
+        f_entry(a, b, b, a, c, &one)
+    } else {
+        f_entry(a, a, b, b, &one, c)
+    }
+}
+
+/// `log2(d_a d_b / d_c)`, every dimension being `1` or `2`.
+fn ab_log2_ratio(a: &CU1Irrep, b: &CU1Irrep, c: &CU1Irrep) -> i32 {
+    let l = |x: &CU1Irrep| i32::from(x.twice_charge != 0);
+    l(a) + l(b) - l(c)
 }
 
 /// The exact value of an admissible [`ab_symbol`].
 fn ab_exact(is_b: bool, a: &CU1Irrep, b: &CU1Irrep, c: &CU1Irrep) -> SignedSqrtRational {
-    let one = CU1Irrep::VACUUM;
-    let f = if is_b {
-        exact_f(a, b, b, a, c, &one)
-    } else {
-        exact_f(a, a, b, b, &one, c)
-    };
+    let f = ab_f(is_b, a, b, c).value();
     let d = |x: &CU1Irrep| if x.twice_charge == 0 { 1 } else { 2 };
     let ratio = Rational::from_signeds(d(a) * d(b), d(c));
     SignedSqrtRational::from_prefactor_radical(Rational::from(f.sign()), f.radicand() * ratio)
@@ -451,7 +507,11 @@ impl FusionCategory for CU1 {
         e: &CU1Irrep,
         f: &CU1Irrep,
     ) -> Result<f64, CU1Error> {
-        Ok(exact_f(a, b, c, d, e, f).to_f64())
+        Ok(round_signed_sqrt_pow2(
+            f_entry(a, b, c, d, e, f)
+                .sign_and_exponent()
+                .map(|(n, k)| (n, -k)),
+        ))
     }
 
     /// `A^{ab}_c = √(d_a d_b/d_c)·F^{a a b}_b[0+, c]` (every irrep is
@@ -731,6 +791,69 @@ mod tests {
                                     .sum();
                                 let want = if e1 == e2 { 1.0 } else { 0.0 };
                                 assert!((dot - want).abs() < 1e-15, "{a:?}{b:?}{c:?}{d:?}");
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    #[test]
+    fn rounded_constants_are_the_rounded_exact_values() {
+        for h in -6..=6 {
+            for negative in [false, true] {
+                let sign = if negative {
+                    -Rational::ONE
+                } else {
+                    Rational::ONE
+                };
+                let radicand = if h >= 0 {
+                    Rational::from(1u64 << h)
+                } else {
+                    Rational::from_signeds(1, 1i64 << -h)
+                };
+                let exact = SignedSqrtRational::from_prefactor_radical(sign, radicand).to_f64();
+                assert_eq!(
+                    round_signed_sqrt_pow2(Some((negative, h))).to_bits(),
+                    exact.to_bits(),
+                    "{negative} {h}"
+                );
+            }
+        }
+        assert_eq!(
+            round_signed_sqrt_pow2(None).to_bits(),
+            SignedSqrtRational::zero().to_f64().to_bits()
+        );
+    }
+
+    #[test]
+    fn scalar_f_a_b_are_bit_identical_to_the_exact_route() {
+        use crate::category::SymbolBlock;
+        let all = labels();
+        for a in &all {
+            for b in &all {
+                for c in &all {
+                    if n(a, b, c) == 1 {
+                        for (is_b, x) in [
+                            (false, CU1.a_symbol(a, b, c)),
+                            (true, CU1.b_symbol(a, b, c)),
+                        ] {
+                            assert_eq!(
+                                x.unwrap().get([0, 0]).to_bits(),
+                                ab_exact(is_b, a, b, c).to_f64().to_bits(),
+                                "{is_b} {a:?}{b:?}{c:?}"
+                            );
+                        }
+                    }
+                    for d in &all {
+                        for e in &all {
+                            for f in &all {
+                                assert_eq!(
+                                    CU1.f_symbol(a, b, c, d, e, f).unwrap().to_bits(),
+                                    exact_f(a, b, c, d, e, f).to_f64().to_bits(),
+                                    "{a:?}{b:?}{c:?}{d:?}{e:?}{f:?}"
+                                );
                             }
                         }
                     }
