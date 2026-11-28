@@ -13,4 +13,5 @@ mod product_alloc;
 mod warm_ab_alloc;
 mod warm_hit_alloc;
 
+mod cu1_alloc;
 mod torus_alloc;
