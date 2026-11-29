@@ -1124,9 +1124,9 @@ thread_local! {
 // path, which is the route of an unavailable factor and of a zero aggregate
 // unit. No leaf: the unit itself. One Radical leaf: its own view. More: the
 // composite view, whose miss first runs `precheck` (today's multiplicities,
-// overflow and zero channels, in today's order), then composes the leaves'
-// exact blocks and rounds once. The unit and any promotion are applied by
-// the caller, after publication.
+// overflow and zero channels, in today's order; a zero channel is answered
+// without an entry), then composes the leaves' exact blocks and rounds once.
+// The unit and any promotion are applied by the caller, after publication.
 fn exact_route<P: FusionCategory>(
     p: &P,
     q: Query<'_, P::Object>,
@@ -1154,10 +1154,7 @@ fn exact_route<P: FusionCategory>(
             p.__fusion_symbols_exact_symbol(ExactOp::View(q, &mut out), t)?;
             out.expect("a one-leaf query views its leaf")
         }
-        _ => crate::cache::composed(kind, &buf, || {
-            if let Some(zero) = precheck()? {
-                return Ok(zero);
-            }
+        _ => crate::cache::composed(kind, &buf, precheck, || {
             let mut exact = ExactBuf::with_capacity(leaves);
             p.__fusion_symbols_exact_symbol(ExactOp::Fetch(q, &mut exact), t)?;
             #[cfg(test)]

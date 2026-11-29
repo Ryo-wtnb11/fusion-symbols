@@ -432,3 +432,72 @@ fn warm_product_cgc_allocates_nothing() {
         [0; 7]
     );
 }
+
+/// Inadmissible product queries are answered without a composite entry: over
+/// seven diagonal CU(1)×CU(1) labels (117,649 F sextets, past the Product
+/// tier's entry cap) the tier keeps exactly the admissible composites, and a
+/// second sweep allocates nothing and neither misses nor evicts.
+#[test]
+fn inadmissible_product_queries_take_no_composite_entry() {
+    use fusion_symbols::cache::{reset, tier_stats, CoefficientCacheTier::Product as Tier};
+    use fusion_symbols::lie::{CU1Irrep, HalfInt, CU1};
+    use fusion_symbols::product::Product;
+    let _serial = counting_alloc::serial();
+    let cat = Product::new((CU1, CU1));
+    let labels: Vec<_> = [(0, 0), (0, 1)]
+        .into_iter()
+        .chain((1..=5).map(|q| (q, 2)))
+        .map(|(q, s)| {
+            let x = CU1Irrep::new(HalfInt::from_doubled(q), s).unwrap();
+            (x, x)
+        })
+        .collect();
+    // Every CU(1) irrep is self-dual, so each A and B leg is N(a, b, c).
+    let n = |x: &(CU1Irrep, CU1Irrep), y: &(CU1Irrep, CU1Irrep), z: &(CU1Irrep, CU1Irrep)| {
+        CU1.nsymbol(&x.0, &y.0, &z.0).unwrap() != 0
+    };
+    // Returns the admissible query count; panics if an answer's emptiness
+    // disagrees with its admissibility.
+    let sweep = || {
+        let mut admissible = 0usize;
+        for a in &labels {
+            for b in &labels {
+                for c in &labels {
+                    for x in [cat.a_symbol(a, b, c), cat.b_symbol(a, b, c)] {
+                        assert_eq!(x.unwrap().as_slice().is_empty(), !n(a, b, c));
+                        admissible += n(a, b, c) as usize;
+                    }
+                    for d in &labels {
+                        for e in &labels {
+                            for f in &labels {
+                                let legs = [(a, b, e), (e, c, d), (b, c, f), (a, f, d)]
+                                    .map(|(x, y, z)| cat.nsymbol(x, y, z).unwrap() as usize);
+                                let ok = n(a, b, e) && n(e, c, d) && n(b, c, f) && n(a, f, d);
+                                let block = cat.f_symbol(a, b, c, d, e, f).unwrap();
+                                assert_eq!(block.dims(), legs);
+                                assert_eq!(block.as_slice().is_empty(), !ok);
+                                admissible += ok as usize;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+        admissible
+    };
+    reset();
+    let admissible = sweep();
+    let cold = tier_stats(Tier);
+    let (calls, _, _, _) = counting_alloc::measure(sweep);
+    let warm = tier_stats(Tier);
+    assert!(admissible < 65_536);
+    assert_eq!(
+        (cold.entries, cold.misses, cold.evictions),
+        (admissible, admissible as u64, 0)
+    );
+    assert_eq!(calls, 0);
+    assert_eq!(
+        (warm.entries, warm.misses, warm.evictions),
+        (admissible, admissible as u64, 0)
+    );
+}
