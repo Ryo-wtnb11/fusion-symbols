@@ -1091,6 +1091,8 @@ impl FusionCategory for LieGroup {
     /// Generated fusion checks label/weight sums and multiplicities, returning
     /// [`LieError::LabelOverflow`] on overflow. Torus N is exact even when the
     /// sum is not a representable label. Rank-one N is always zero or one.
+    /// Higher-rank N is zero, never an overflow, when the centre classes of
+    /// `a ⊗ b` and `c` differ.
     #[inline]
     fn nsymbol(&self, a: &LieIrrep, b: &LieIrrep, c: &LieIrrep) -> Result<u32, LieError> {
         self.label(a);
@@ -1132,8 +1134,9 @@ impl FusionCategory for LieGroup {
     }
     // Exact where `nsymbol` is closed form: a composite folds its factors
     // (`composite_error` maps only errors), a torus and a rank-one factor are
-    // the closed forms above. A simple factor of rank two or more reads a
-    // multiplicity table, so it claims nothing.
+    // the closed forms above. A simple factor of rank two or more answers
+    // only the centre-class zero that `multiplicity` returns before reading
+    // its table; otherwise its N is a table entry, so it claims nothing.
     #[inline]
     fn __fusion_symbols_label_nsymbol(
         &self,
@@ -1157,7 +1160,10 @@ impl FusionCategory for LieGroup {
             (LiePayload::RankOne(a), LiePayload::RankOne(b), LiePayload::RankOne(c)) => {
                 Some(u32::from(su2::triangle_ok(*a, *b, *c)))
             }
-            _ => None,
+            _ => match (a.simple(), b.simple(), c.simple()) {
+                (Some(a), Some(b), Some(c)) if self.roots().rejects(a, b, c) => Some(0),
+                _ => None,
+            },
         }
     }
     fn f_symbol(

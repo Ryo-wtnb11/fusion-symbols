@@ -37,7 +37,7 @@ use malachite_nz::integer::Integer;
 use malachite_q::Rational;
 
 use crate::cache::{label_hash, Label};
-use crate::lie::group::cartan;
+use crate::lie::group::{cartan, root_class, Center};
 use crate::lie::gt::gt_enumerate;
 use crate::lie::{LieError, RootSystem};
 
@@ -781,6 +781,7 @@ impl CartanData {
                 dim_f64,
                 derived,
                 principal_sign: self.two_rho_vee_sign(lambda)?,
+                class: root_class(self.root, lambda),
             }),
             conjugate: false,
         })
@@ -841,9 +842,33 @@ impl CartanData {
         c: &[i64],
         inputs: Option<(&RootIrrep, &RootIrrep)>,
     ) -> Result<u32, LieError> {
+        let class = [a.words, b.words, c].map(|x| root_class(self.root, x));
+        self.classed_multiplicity(a, b, c, class, inputs)
+    }
+    /// `N^c_{ab}` given the three centre classes. A vertex whose classes do
+    /// not add up is `0` before any table is read, so it is never an
+    /// overflow of `a ⊗ b` (`fusion`, which lists the table, still is).
+    fn classed_multiplicity(
+        &self,
+        a: Label<'_>,
+        b: Label<'_>,
+        c: &[i64],
+        class: [u32; 3],
+        inputs: Option<(&RootIrrep, &RootIrrep)>,
+    ) -> Result<u32, LieError> {
+        if !self.conserves(class) {
+            return Ok(0);
+        }
         crate::cache::product_multiplicity(self.root, a, b, c, || {
             self.compute_multiplicities(a.words, b.words, inputs)
         })
+    }
+    fn conserves(&self, [a, b, c]: [u32; 3]) -> bool {
+        Center::of(self.root).add(a, b) == c
+    }
+    /// Whether the labels alone give `multiplicity(a, b, c) == Ok(0)`.
+    pub(crate) fn rejects(&self, a: &RootIrrep, b: &RootIrrep, c: &RootIrrep) -> bool {
+        c.root() != self.root || !self.conserves([a.class(), b.class(), c.class()])
     }
     fn compute_multiplicities(
         &self,
@@ -866,7 +891,8 @@ impl CartanData {
         if c.root() != self.root {
             return Ok(0);
         }
-        self.label_multiplicity(a.label(), b.label(), c.dynkin(), Some((a, b)))
+        let class = [a.class(), b.class(), c.class()];
+        self.classed_multiplicity(a.label(), b.label(), c.dynkin(), class, Some((a, b)))
     }
     /// The Dynkin weight of an `A_r` pattern: `μ_j = w_{j+1} − w_{j+2}` with
     /// `w_l` the sum of row `l` minus the sum of row `l − 1`.
@@ -1069,6 +1095,8 @@ struct IrrepData {
     /// `√d`, `1/√d` and `1/d`, each rounded once when the irrep is made.
     derived: [f64; 3],
     principal_sign: i8,
+    /// The centre class of `label` (`root_class`); the dual's is its negative.
+    class: u32,
 }
 /// One immutable exact payload; conjugation selects the other coordinate view.
 #[derive(Clone, Debug)]
@@ -1103,6 +1131,14 @@ impl RootIrrep {
     }
     pub(crate) fn dim(&self) -> &Natural {
         &self.data.dim
+    }
+    /// The centre class of the selected view.
+    pub(crate) fn class(&self) -> u32 {
+        if self.conjugate {
+            Center::of(self.data.root).neg(self.data.class)
+        } else {
+            self.data.class
+        }
     }
     pub(crate) fn dim_f64(&self) -> f64 {
         self.data.dim_f64

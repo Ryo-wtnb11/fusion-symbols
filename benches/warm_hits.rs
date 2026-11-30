@@ -191,6 +191,43 @@ fn rows(r: &mut Runner) {
     product_rows(r, "SU2xSU2", &p, &x, &x);
     let x = vec![half; 9];
     product_rows(r, "SU2^9", &Product::new(vec![su2.clone(); 9]), &x, &x);
+    // Rejected by a simple factor's centre class alone: every other factor
+    // admits `bad`.
+    let p = Product::new((su3.clone(), su3.clone()));
+    let three = su3.irrep(&[1, 0]).unwrap();
+    for (name, w) in [
+        ("SU3xSU3-3", [1, 0]),
+        ("SU3xSU3-8", [1, 1]),
+        ("SU3xSU3-27", [2, 2]),
+    ] {
+        let y = su3.irrep(&w).unwrap();
+        product_rows(r, name, &p, &(y.clone(), y), &(three.clone(), su3.unit()));
+    }
+    let spin8 = lie(GroupId::spin(8).unwrap());
+    let p = Product::new((spin8.clone(), su2.clone()));
+    let x = (
+        spin8.irrep(&[1, 0, 0, 0]).unwrap(),
+        su2.irrep(&[1]).unwrap(),
+    );
+    let bad = (spin8.irrep(&[0, 0, 0, 1]).unwrap(), su2.unit());
+    product_rows(r, "Spin8xSU2", &p, &x, &bad);
+    let p = Product::new((e6.clone(), su2.clone()));
+    let x27 = e6.irrep(&[1, 0, 0, 0, 0, 0]).unwrap();
+    let x = (x27.clone(), su2.irrep(&[1]).unwrap());
+    product_rows(r, "E6xSU2", &p, &x, &(x27, su2.unit()));
+    let x = cover.irrep(&[1, 1, 1]).unwrap();
+    product_rows(
+        r,
+        "cover-SU2xSU3",
+        &cover,
+        &x,
+        &cover.irrep(&[0, 1, 0]).unwrap(),
+    );
+    // (SU(3) × SU(3))/Z3, the diagonal centre: classes with c1 + c2 ≡ 0.
+    let rows = [[1, 0, 0, 1], [0, 1, 0, 2], [0, 0, 1, 1], [0, 0, 0, 3]].map(Vec::from);
+    let quotient = lie(GroupId::new(&[RootSystem::A(2); 2], 0, &rows).unwrap());
+    let x = quotient.irrep(&[1, 0, 0, 1]).unwrap();
+    product_rows(r, "SU3xSU3-Z3", &quotient, &x, &x);
 
     // Control: table categories enter no coefficient tier.
     let fib = TableCategory::fibonacci();
