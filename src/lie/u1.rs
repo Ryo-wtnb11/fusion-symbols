@@ -166,6 +166,16 @@ impl FusionCategory for U1 {
     fn nsymbol(&self, a: &U1Irrep, b: &U1Irrep, c: &U1Irrep) -> Result<u32, U1Error> {
         Ok(conserves(a, b, c))
     }
+    #[doc(hidden)]
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &U1Irrep,
+        b: &U1Irrep,
+        c: &U1Irrep,
+        _: crate::category::sealed::Validated,
+    ) -> Option<u32> {
+        Some(conserves(a, b, c))
+    }
     fn f_symbol(
         &self,
         a: &U1Irrep,

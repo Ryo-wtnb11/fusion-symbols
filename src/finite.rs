@@ -179,6 +179,16 @@ impl FusionCategory for ZN {
     fn nsymbol(&self, a: &ZNIrrep, b: &ZNIrrep, c: &ZNIrrep) -> Result<u32, Infallible> {
         Ok(self.n(a, b, c))
     }
+    #[doc(hidden)]
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &ZNIrrep,
+        b: &ZNIrrep,
+        c: &ZNIrrep,
+        _: crate::category::sealed::Validated,
+    ) -> Option<u32> {
+        Some(self.n(a, b, c))
+    }
     fn f_symbol(
         &self,
         a: &ZNIrrep,

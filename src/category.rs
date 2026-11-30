@@ -1287,6 +1287,22 @@ pub trait FusionCategory: Clone + Eq + Hash + Debug {
     ) -> Result<u32, Self::Error> {
         self.nsymbol(a, b, c)
     }
+    // `N^c_{ab}` read from the labels alone, with no cache tier and no
+    // allocation, when the category can; `None` claims nothing. Contract:
+    // `Some(v)` implies that `__fusion_symbols_validated_nsymbol(a, b, c)`
+    // returns `Ok(v)`. A product answers a vertex this rejects without its
+    // composite lookup.
+    #[doc(hidden)]
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &Self::Object,
+        b: &Self::Object,
+        c: &Self::Object,
+        _: sealed::Validated,
+    ) -> Option<u32> {
+        let _ = (a, b, c);
+        None
+    }
     // The float route of a product query: a leaf's leg N, which a product
     // overrides to visit its factors depth-first and fold their legs, so
     // that each leaf is asked once whatever the nesting.

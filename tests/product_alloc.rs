@@ -433,7 +433,8 @@ fn warm_product_cgc_allocates_nothing() {
     );
 }
 
-/// Inadmissible product queries are answered without a composite entry: over
+/// Inadmissible product queries are answered from the labels, before any
+/// lookup, so they take no composite entry: over
 /// seven diagonal CU(1)×CU(1) labels (117,649 F sextets, past the Product
 /// tier's entry cap) the tier keeps exactly the admissible composites, and a
 /// second sweep allocates nothing and neither misses nor evicts.
