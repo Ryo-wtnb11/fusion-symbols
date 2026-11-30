@@ -445,6 +445,21 @@ impl<E> Multiplicity<E> {
         }
     }
 }
+// The label-only N of a product, folded like `Multiplicity`: a factor's
+// `Some(0)` is its `Ok(0)`, which beats every other factor; with every
+// factor `Some`, no factor fails and the product is theirs unless it
+// overflows, which is left to `nsymbol`.
+fn label_product(ns: impl IntoIterator<Item = Option<u32>>) -> Option<u32> {
+    let mut product = Some(1u32);
+    for n in ns {
+        match n {
+            Some(0) => return Some(0),
+            n => product = product.zip(n).and_then(|(p, n)| p.checked_mul(n)),
+        }
+    }
+    product
+}
+
 fn shape<S, const R: usize>(n: [u32; R]) -> Option<[usize; R]> {
     let mut dims = [0; R];
     for (dim, n) in dims.iter_mut().zip(n) {
@@ -840,6 +855,50 @@ fn b_legs<C: FusionCategory>(
         cat.__fusion_symbols_validated_nsymbol(c, &dual, a, t),
     ]
 }
+// The zero view of a query some vertex of which its labels reject, or `None`.
+// The other legs are `precheck`'s, through the same `leg_shape`, so dims and
+// error order are `precheck`'s. A and B read only `N^c_{ab}`: its zero is the
+// block's dimension, and their second leg, `N^b_{āc}` or `N^a_{cb̄}`, is then
+// zero as well (rigidity) at a factor whose labels decide it, so it is never
+// an error and needs no dual.
+fn label_zero<P: FusionCategory>(
+    p: &P,
+    q: Query<'_, P::Object>,
+    t: Validated,
+    overflow: impl FnOnce() -> P::Error,
+) -> Result<Option<View>, P::Error> {
+    fn legs<P: FusionCategory, const R: usize>(
+        p: &P,
+        vertices: [[&P::Object; 3]; R],
+        t: Validated,
+        overflow: impl FnOnce() -> P::Error,
+    ) -> Result<Option<[usize; R]>, P::Error> {
+        let label = vertices.map(|[x, y, z]| p.__fusion_symbols_label_nsymbol(x, y, z, t));
+        if !label.contains(&Some(0)) {
+            return Ok(None);
+        }
+        let legs = std::array::from_fn(|i| {
+            let [x, y, z] = vertices[i];
+            label[i].map_or_else(|| p.__fusion_symbols_validated_nsymbol(x, y, z, t), Ok)
+        });
+        leg_shape::<P::Scalar, _, R>(legs, overflow).map(Some)
+    }
+    let square = |n: usize| View::R(RBlock::from_storage(n, Storage::Empty));
+    Ok(match q {
+        Query::F([a, b, c, d, e, f]) => {
+            let vertices = [[a, b, e], [e, c, d], [b, c, f], [a, f, d]];
+            legs(p, vertices, t, overflow)?
+                .map(|dims| View::F(FBlock::from_storage(dims, Storage::Empty)))
+        }
+        Query::R([a, b, c]) => {
+            legs(p, [[a, b, c], [b, a, c]], t, overflow)?.map(|[n, _]| square(n))
+        }
+        Query::A([a, b, c]) | Query::B([a, b, c]) => {
+            legs(p, [[a, b, c]], t, overflow)?.map(|[n]| square(n))
+        }
+    })
+}
+
 // A block shape from its legs' N: the first failing leg's error, then overflow.
 fn leg_shape<S, E, const R: usize>(
     legs: [Result<u32, E>; R],
@@ -1123,16 +1182,18 @@ thread_local! {
 // The outer boundary's exact route (design §e.2): `None` takes the float
 // path, which is the route of an unavailable factor and of a zero aggregate
 // unit. No leaf: the unit itself. One Radical leaf: its own view. More: the
-// composite view, whose miss first runs `precheck` (today's multiplicities,
-// overflow and zero channels, in today's order; a zero channel is answered
-// without an entry), then composes the leaves' exact blocks and rounds once.
+// zero view of a vertex the labels reject (`label_zero`), with no lookup;
+// otherwise the composite view, whose miss first runs `precheck` (today's
+// multiplicities, overflow and zero channels, in today's order; a zero
+// channel is answered without an entry), then composes the leaves' exact
+// blocks and rounds once.
 // The unit and any promotion are applied by the caller, after publication.
 fn exact_route<P: FusionCategory>(
     p: &P,
     q: Query<'_, P::Object>,
     t: Validated,
     precheck: impl FnOnce() -> Result<Option<View>, P::Error>,
-    overflow: impl FnOnce() -> P::Error,
+    overflow: impl Fn() -> P::Error,
     gate: impl FnOnce(&'static str) -> P::Error,
 ) -> Result<Option<(Unit, View)>, P::Error> {
     let kind = q.kind();
@@ -1154,15 +1215,18 @@ fn exact_route<P: FusionCategory>(
             p.__fusion_symbols_exact_symbol(ExactOp::View(q, &mut out), t)?;
             out.expect("a one-leaf query views its leaf")
         }
-        _ => crate::cache::composed(kind, &buf, precheck, || {
-            let mut exact = ExactBuf::with_capacity(leaves);
-            p.__fusion_symbols_exact_symbol(ExactOp::Fetch(q, &mut exact), t)?;
-            #[cfg(test)]
-            if let Some(f) = AFTER_FETCH.with(std::cell::Cell::get) {
-                f();
-            }
-            compose(kind, &exact).ok_or_else(overflow)?.map_err(gate)
-        })?,
+        _ => match label_zero(p, q, t, &overflow)? {
+            Some(zero) => zero,
+            None => crate::cache::composed(kind, &buf, precheck, || {
+                let mut exact = ExactBuf::with_capacity(leaves);
+                p.__fusion_symbols_exact_symbol(ExactOp::Fetch(q, &mut exact), t)?;
+                #[cfg(test)]
+                if let Some(f) = AFTER_FETCH.with(std::cell::Cell::get) {
+                    f();
+                }
+                compose(kind, &exact).ok_or_else(overflow)?.map_err(gate)
+            })?,
+        },
     };
     Ok(Some((unit, view)))
 }
@@ -1488,6 +1552,10 @@ macro_rules! impl_product {
                 $(n.push(self.factors.$i.__fusion_symbols_validated_nsymbol(&a.$i, &b.$i, &c.$i, t).map_err(ProductError::$Err));)+
                 n.finish(|| ProductError::Overflow)
             }
+            fn __fusion_symbols_label_nsymbol(&self, a: &Self::Object, b: &Self::Object, c: &Self::Object, t: Validated) -> Option<u32> {
+                label_product([self.factors.0.__fusion_symbols_label_nsymbol(&a.0, &b.0, &c.0, t),
+                    $(self.factors.$i.__fusion_symbols_label_nsymbol(&a.$i, &b.$i, &c.$i, t),)+])
+            }
             fn __fusion_symbols_float_legs(&self, q: Query<'_, Self::Object>, rows: &mut LegRows, t: Validated) -> [Result<u32, Self::Error>; 4] {
                 let mut legs = std::array::from_fn(|_| Multiplicity::new());
                 fold_legs(&mut legs, self.factors.0.__fusion_symbols_float_legs(q.map(|x| &x.0), rows, t), ProductError::Factor0);
@@ -1769,6 +1837,18 @@ where
             );
         }
         n.finish(|| ProductError::Overflow)
+    }
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &Self::Object,
+        b: &Self::Object,
+        c: &Self::Object,
+        t: Validated,
+    ) -> Option<u32> {
+        label_product(
+            (self.factors.iter().enumerate())
+                .map(|(i, f)| f.__fusion_symbols_label_nsymbol(&a[i], &b[i], &c[i], t)),
+        )
     }
     fn __fusion_symbols_validated_fusion<'a>(
         &'a self,
@@ -2798,5 +2878,195 @@ mod exact_route_tests {
         p.r_symbol(&x, &x, &x).unwrap();
         assert!(resident(&p, rq));
         crate::cache::reset();
+    }
+
+    /// Wherever the label-only N answers, it is the multiplicity of `c` in
+    /// `fusion(a, b)` and the `nsymbol` value; it answers every vertex of
+    /// the closed-form families and their products, and only the closed-form
+    /// factors' rejections of a composite with a simple factor.
+    #[test]
+    fn label_nsymbol_agrees_with_fusion() {
+        use crate::fermion::{FermionParity, FermionParityIrrep};
+        use crate::finite::{ZNIrrep, ZN};
+        #[cfg(feature = "lie-generated")]
+        use crate::lie::RootSystem;
+        use crate::lie::{CU1Irrep, HalfInt, U1Irrep, CU1};
+        // (answered, rejected, vertices)
+        fn check<C: FusionCategory>(cat: &C, labels: &[C::Object]) -> [usize; 3]
+        where
+            C::Error: std::fmt::Debug,
+        {
+            let mut seen = [0, 0, 0];
+            for a in labels {
+                for b in labels {
+                    let fused: Vec<_> = cat.fusion(a, b).unwrap().collect();
+                    for c in labels {
+                        seen[2] += 1;
+                        let Some(v) = cat.__fusion_symbols_label_nsymbol(a, b, c, Validated(()))
+                        else {
+                            continue;
+                        };
+                        let n = fused.iter().find(|(x, _)| x == c).map_or(0, |&(_, n)| n);
+                        assert_eq!(
+                            (v, cat.nsymbol(a, b, c).unwrap()),
+                            (n, n),
+                            "{a:?} {b:?} {c:?}"
+                        );
+                        seen[0] += 1;
+                        seen[1] += usize::from(v == 0);
+                    }
+                }
+            }
+            seen
+        }
+        fn exact<C: FusionCategory>(cat: &C, labels: &[C::Object])
+        where
+            C::Error: std::fmt::Debug,
+        {
+            let [answered, rejected, vertices] = check(cat, labels);
+            assert!(answered == vertices && rejected > 0, "{cat:?}");
+        }
+        let lie = |id: Result<GroupId, _>| LieGroup::new(id.unwrap()).unwrap();
+        let box_of = |g: &LieGroup, dynkin: &[&[i64]], charges: &[&[i64]]| -> Vec<LieIrrep> {
+            (dynkin.iter())
+                .flat_map(|d| charges.iter().map(move |q| (*d, *q)))
+                .filter_map(|(d, q)| g.irrep_with_charges(d, q).ok())
+                .collect()
+        };
+        let parity = [FermionParityIrrep::EVEN, FermionParityIrrep::ODD];
+        exact(&FermionParity, &parity);
+        let z3 = ZN::new(3).unwrap();
+        exact(
+            &z3,
+            &(0..3)
+                .map(|k| ZNIrrep::new(k, 3).unwrap())
+                .collect::<Vec<_>>(),
+        );
+        let u1: Vec<_> = (-2..=2).map(|q| U1Irrep::new(q).unwrap()).collect();
+        exact(&U1, &u1);
+        let cu1: Vec<_> = [(0, 0), (0, 1), (1, 2), (2, 2), (3, 2)]
+            .map(|(q, s)| CU1Irrep::new(HalfInt::from_doubled(q), s).unwrap())
+            .into();
+        exact(&CU1, &cu1);
+        let spins: [&[i64]; 5] = [&[0], &[1], &[2], &[3], &[4]];
+        let charges: [&[i64]; 5] = [&[-2], &[-1], &[0], &[1], &[2]];
+        for g in [
+            lie(GroupId::su(2)),
+            lie(GroupId::so(3)),
+            lie(GroupId::sp(2)),
+        ] {
+            let labels = box_of(&g, &spins, &[&[]]);
+            exact(&g, &labels);
+        }
+        let torus = lie(GroupId::torus(1));
+        exact(&torus, &box_of(&torus, &[&[]], &charges));
+        let u2 = lie(GroupId::u(2));
+        exact(&u2, &box_of(&u2, &spins, &charges));
+        let su2 = lie(GroupId::su(2));
+        let half = box_of(&su2, &spins, &[&[]]);
+        let pairs: Vec<_> = (u1.iter())
+            .flat_map(|q| half.iter().map(move |j| (*q, j.clone())))
+            .collect();
+        exact(&Product::new((U1, su2.clone())), &pairs);
+        let nested: Vec<_> = (cu1.iter())
+            .flat_map(|x| {
+                parity
+                    .iter()
+                    .map(move |p| (*x, (*p, ZNIrrep::new(1, 3).unwrap())))
+            })
+            .collect();
+        exact(
+            &Product::new((CU1, Product::new((FermionParity, z3)))),
+            &nested,
+        );
+        let vec: Vec<_> = (half.iter())
+            .flat_map(|x| half.iter().map(move |y| vec![x.clone(), y.clone()]))
+            .collect();
+        exact(&Product::new(vec![su2.clone(); 2]), &vec);
+
+        // SU(2)×SU(3): only SU(2) decides, so every answer is a rejection.
+        #[cfg(feature = "lie-generated")]
+        {
+            let cover = lie(GroupId::cover(&[RootSystem::A(1), RootSystem::A(2)], 0));
+            let su3: [&[i64]; 3] = [&[0, 0], &[1, 0], &[1, 1]];
+            let dynkin: Vec<Vec<i64>> = (spins.iter().take(3))
+                .flat_map(|j| su3.iter().map(move |x| [*j, *x].concat()))
+                .collect();
+            let dynkin: Vec<&[i64]> = dynkin.iter().map(Vec::as_slice).collect();
+            let [answered, rejected, vertices] = check(&cover, &box_of(&cover, &dynkin, &[&[]]));
+            assert!(answered == rejected && 0 < rejected && answered < vertices);
+            let [answered, ..] = check(
+                &lie(GroupId::su(3)),
+                &box_of(&lie(GroupId::su(3)), &su3, &[&[]]),
+            );
+            assert_eq!(answered, 0, "a simple factor of rank two claims nothing");
+        }
+    }
+
+    /// An F/R/A/B query at a vertex the labels reject is the empty block of
+    /// `nsymbol`'s leg shape, answered with no cache tier access, for
+    /// two-leaf tuple and nine-leaf `Vec` products.
+    #[test]
+    fn rejected_vertices_access_no_cache() {
+        use crate::lie::{CU1Irrep, HalfInt, CU1};
+        fn zero<C: FusionCategory<Scalar = f64, FSymbol = FBlock<f64>, RSymbol = RBlock<f64>>>(
+            cat: &C,
+            x: &C::Object,
+            y: &C::Object,
+        ) where
+            C::Error: std::fmt::Debug,
+        {
+            let _guard = lock();
+            let (d, one) = (cat.dual(x), cat.unit());
+            let n = |a, b, c| cat.nsymbol(a, b, c).unwrap() as usize;
+            let f_legs = [n(x, &d, y), n(y, x, x), n(&d, x, &one), n(x, &one, x)];
+            assert_eq!(f_legs[0], 0, "an inadmissible vertex");
+            let _no_cache = crate::cache::forbid_cache_access();
+            let f = cat.f_symbol(x, &d, x, x, y, &one).unwrap();
+            assert_eq!((f.dims(), f.as_slice().len()), (f_legs, 0));
+            for r in [
+                cat.r_symbol(x, &d, y).unwrap(),
+                cat.a_symbol(x, &d, y).unwrap(),
+                cat.b_symbol(x, &d, y).unwrap(),
+            ] {
+                assert_eq!((r.dims(), r.as_slice().len()), ([0, 0], 0));
+            }
+        }
+        let (g, [h, _, one]) = su2();
+        let cu1 = |q| {
+            let x = CU1Irrep::new(HalfInt::from_doubled(q), 2).unwrap();
+            (x, x)
+        };
+        zero(&Product::new((CU1, CU1)), &cu1(1), &cu1(1));
+        let p = Product::new((g.clone(), g.clone()));
+        zero(&p, &(h.clone(), h.clone()), &(h.clone(), one.clone()));
+        let p = Product::new(vec![g; 9]);
+        let mut y = vec![one; 9];
+        y[4] = h.clone();
+        zero(&p, &vec![h; 9], &y);
+    }
+
+    /// A rejected `Vec` A/B forms no product dual: warm, with its leaves in
+    /// the inline buffer, it allocates nothing.
+    #[cfg(feature = "lie-generated")]
+    #[test]
+    fn rejected_vec_a_and_b_allocate_nothing() {
+        let _guard = lock();
+        let (g, [h, ..]) = su2();
+        let p = Product::new(vec![g; 3]);
+        let x = vec![h; 3];
+        let d = p.dual(&x);
+        let calls = crate::audit_alloc::thread_allocation_calls;
+        let ab = || {
+            (
+                p.a_symbol(&x, &d, &x).unwrap(),
+                p.b_symbol(&x, &d, &x).unwrap(),
+            )
+        };
+        drop(ab());
+        let before = calls();
+        let out = ab();
+        assert_eq!(calls() - before, 0);
+        assert!(out.0.as_slice().is_empty() && out.1.as_slice().is_empty());
     }
 }

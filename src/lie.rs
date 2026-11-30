@@ -1130,6 +1130,36 @@ impl FusionCategory for LieGroup {
         }
         unreachable!("higher-rank labels have a generated payload")
     }
+    // Exact where `nsymbol` is closed form: a composite folds its factors
+    // (`composite_error` maps only errors), a torus and a rank-one factor are
+    // the closed forms above. A simple factor of rank two or more reads a
+    // multiplicity table, so it claims nothing.
+    #[inline]
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &LieIrrep,
+        b: &LieIrrep,
+        c: &LieIrrep,
+        t: Validated,
+    ) -> Option<u32> {
+        if let Some(product) = &self.composite {
+            return product.__fusion_symbols_label_nsymbol(
+                self.factor_labels(a),
+                self.factor_labels(b),
+                self.factor_labels(c),
+                t,
+            );
+        }
+        match (&a.payload, &b.payload, &c.payload) {
+            (LiePayload::Torus(a), LiePayload::Torus(b), LiePayload::Torus(c)) => {
+                Some(u1::conserves(a, b, c))
+            }
+            (LiePayload::RankOne(a), LiePayload::RankOne(b), LiePayload::RankOne(c)) => {
+                Some(u32::from(su2::triangle_ok(*a, *b, *c)))
+            }
+            _ => None,
+        }
+    }
     fn f_symbol(
         &self,
         a: &LieIrrep,

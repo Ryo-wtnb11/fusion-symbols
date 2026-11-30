@@ -97,6 +97,16 @@ impl FusionCategory for FermionParity {
     ) -> Result<u32, Self::Error> {
         Ok(n(a, b, c))
     }
+    #[doc(hidden)]
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &FermionParityIrrep,
+        b: &FermionParityIrrep,
+        c: &FermionParityIrrep,
+        _: crate::category::sealed::Validated,
+    ) -> Option<u32> {
+        Some(n(a, b, c))
+    }
     fn f_symbol(
         &self,
         a: &FermionParityIrrep,

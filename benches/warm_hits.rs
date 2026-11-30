@@ -35,7 +35,9 @@ mod lie {
 
 use criterion::Criterion;
 use fusion_symbols::category::{FusionCategory, GroupRepresentations};
-use fusion_symbols::lie::{GroupId, LieGroup, LieIrrep, RootSystem, U1Irrep, U1};
+use fusion_symbols::lie::{
+    CU1Irrep, GroupId, HalfInt, LieGroup, LieIrrep, RootSystem, U1Irrep, CU1, U1,
+};
 use fusion_symbols::product::Product;
 use fusion_symbols::table::TableCategory;
 use std::hint::black_box;
@@ -87,6 +89,34 @@ fn octet_rows(r: &mut Runner, name: &str, g: &LieGroup, adjoint: &[i64]) {
     });
     r.row(&format!("{name}/A-adj"), || g.a_symbol(&o, &o, &o).unwrap());
     r.row(&format!("{name}/B-adj"), || g.b_symbol(&o, &o, &o).unwrap());
+}
+
+/// F/R/A/B at `x ⊗ x̄ → 1` (`vertex/*/F` …) and at `x ⊗ x̄ → bad`
+/// (`vertex/*/F-zero` …).
+fn product_rows<C: FusionCategory>(
+    r: &mut Runner,
+    name: &str,
+    p: &C,
+    x: &C::Object,
+    bad: &C::Object,
+) where
+    C::Error: std::fmt::Debug,
+{
+    let (d, one) = (p.dual(x), p.unit());
+    for (suffix, c) in [("", &one), ("-zero", bad)] {
+        r.row(&format!("vertex/{name}/F{suffix}"), || {
+            p.f_symbol(x, &d, x, x, c, &one).unwrap()
+        });
+        r.row(&format!("vertex/{name}/R{suffix}"), || {
+            p.r_symbol(x, &d, c).unwrap()
+        });
+        r.row(&format!("vertex/{name}/A{suffix}"), || {
+            p.a_symbol(x, &d, c).unwrap()
+        });
+        r.row(&format!("vertex/{name}/B{suffix}"), || {
+            p.b_symbol(x, &d, c).unwrap()
+        });
+    }
 }
 
 fn rows(r: &mut Runner) {
@@ -144,6 +174,23 @@ fn rows(r: &mut Runner) {
         cover.f_symbol(&x, &x, &x, &x, &one, &one).unwrap()
     });
     r.row("cover-SU2xSU3/irrep", || cover.irrep(&[1, 1, 1]).unwrap());
+
+    // Product F/R/A/B at an admissible vertex `x ⊗ x̄ → 1` and at an
+    // inadmissible one `x ⊗ x̄ → bad`, which the labels alone reject.
+    let cu1 = |q| {
+        let x = CU1Irrep::new(HalfInt::from_doubled(q), 2).unwrap();
+        (x, x)
+    };
+    product_rows(r, "CU1xCU1", &Product::new((CU1, CU1)), &cu1(1), &cu1(1));
+    let half = su2.irrep(&[1]).unwrap();
+    let p = Product::new((U1, su2.clone()));
+    let x = (U1Irrep::new(1).unwrap(), half.clone());
+    product_rows(r, "U1xSU2", &p, &x, &(U1Irrep::new(2).unwrap(), su2.unit()));
+    let p = Product::new((su2.clone(), su2.clone()));
+    let x = (half.clone(), half.clone());
+    product_rows(r, "SU2xSU2", &p, &x, &x);
+    let x = vec![half; 9];
+    product_rows(r, "SU2^9", &Product::new(vec![su2.clone(); 9]), &x, &x);
 
     // Control: table categories enter no coefficient tier.
     let fib = TableCategory::fibonacci();

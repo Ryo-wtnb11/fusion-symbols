@@ -492,6 +492,16 @@ impl FusionCategory for CU1 {
     fn nsymbol(&self, a: &CU1Irrep, b: &CU1Irrep, c: &CU1Irrep) -> Result<u32, CU1Error> {
         Ok(n(a, b, c))
     }
+    #[doc(hidden)]
+    fn __fusion_symbols_label_nsymbol(
+        &self,
+        a: &CU1Irrep,
+        b: &CU1Irrep,
+        c: &CU1Irrep,
+        _: crate::category::sealed::Validated,
+    ) -> Option<u32> {
+        Some(n(a, b, c))
+    }
 
     /// F-symbol `F^{abc}_d[e, f]`; exact `0.0` when a vertex is inadmissible.
     ///

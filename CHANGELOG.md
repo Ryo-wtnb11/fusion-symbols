@@ -146,6 +146,12 @@ the replacement is given.
   process; equality and ordering are unchanged. A warm `RandomState` hash
   of a `GroupId` takes 0.07-0.21x as long as before and a first
   construction 0.86-0.98x (Linux x86-64).
+- A product F, R, A or B at a vertex that a closed-form factor rejects
+  (U(1), Z_N, fermion parity, CU(1), a torus or rank-one Lie factor, also
+  inside a composite `LieGroup`) is answered from the labels: it makes no
+  Product-tier lookup, and its A and B form no product dual, so a warm one
+  with its leaves inline allocates nothing. Values, block shapes, errors and
+  cache statistics are unchanged.
 
 ## [0.12.2] - 2026-11-19
 
