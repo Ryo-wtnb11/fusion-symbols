@@ -5,9 +5,9 @@ Clebsch–Gordan coefficient, and checks one value of each against a textbook
 table. The [user guide](README.md) covers each topic in more depth and has an
 [API at a glance](README.md#api-at-a-glance) table.
 
-Every example compiles with the default features and is mirrored in
-`tests/doc_examples.rs`. Examples that use `?` run inside a function returning
-`Result<(), Box<dyn std::error::Error>>`.
+Every example compiles with the default features and runs as a doctest
+(`cargo test --doc`). Examples that use `?` end with
+`Ok::<(), Box<dyn std::error::Error>>(())`.
 
 ## Features
 
@@ -48,6 +48,7 @@ assert_eq!(eight.dim_exact(), 8u32);
 let u2 = LieGroup::new(GroupId::u(2)?)?;
 let doublet = u2.irrep_with_charges(&[1], &[-1])?; // SU(2) doublet, U(1) charge -1
 assert_eq!(doublet.charges().collect::<Vec<_>>(), [-1]);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Fusion and N
@@ -77,6 +78,7 @@ for (c, n) in su3.fusion(&eight, &eight)? {
     total += f64::from(n) * su3.dim(&c);
 }
 assert_eq!(total, 64.0);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Dimensions and duals
@@ -99,6 +101,7 @@ let su2 = LieGroup::new(GroupId::su(2)?)?;
 let half = su2.irrep_spin(HalfInt::new(1, 2)?)?;
 assert_eq!(su2.dual(&half), half);
 assert_eq!(su2.frobenius_schur_indicator(&half), -1.0); // pseudoreal
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## F and R symbols
@@ -128,6 +131,7 @@ assert_eq!(block.dims(), axes);
 assert_eq!(axes, [1, 1, 2, 2]); // N(8,8,1) = N(1,8,8) = 1, N(8,8,8) = 2
 let r = su3.r_symbol(&eight, &eight, &eight)?;
 assert_eq!(r.dims(), [2, 2]); // R(μ, ν) = r.get([μ, ν])
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 A vertex that fusion forbids gives a zero-length axis, not an error.
@@ -179,6 +183,7 @@ for (i, e) in inner.iter().enumerate() {
         assert!((x - expected[i][j]).abs() < 1e-15);
     }
 }
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Clebsch–Gordan coefficients
@@ -209,6 +214,7 @@ assert_eq!(c.dims(), [3, 2, 2, 1]);
 assert!((c.get([2, 0, 1, 0]) - (2.0f64 / 3.0).sqrt()).abs() < 1e-15);
 assert!((c.get([1, 1, 1, 0]) + (1.0f64 / 3.0).sqrt()).abs() < 1e-15);
 assert_eq!(c.get([2, 1, 1, 0]), 0.0); // m₁ + m₂ ≠ m₃
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Products with U(1)
@@ -234,6 +240,7 @@ assert_eq!(cat.dim(&electron), 2.0);
 let charges = Product::new((U1, U1));
 let x = (U1Irrep::new(1)?, U1Irrep::new(-1)?);
 assert_eq!(charges.dual(&x), (U1Irrep::new(-1)?, U1Irrep::new(1)?));
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Common errors
@@ -255,6 +262,7 @@ assert_eq!(so3.irrep(&[1]), Err(LieError::NotAdmissible)); // spin ½ is not an 
 
 let three = su3.irrep(&[1, 0])?;
 assert_eq!(su3.nsymbol(&three, &three, &su3.unit())?, 0); // not an error
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 - `LieError::InvalidLabel`: wrong label or charge count, or a negative label.

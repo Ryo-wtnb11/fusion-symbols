@@ -92,6 +92,9 @@ value/gauge rule noted below.
   1.06-1.87 times the cache bytes; a disk row of a large channel is
   0.67-0.88 times the size; the first view of a channel loaded from disk
   takes 1.2-3.1 times as long, because the disk now holds exact values.
+- The Rust blocks of `README.md` and `docs/user-guide/` are compiled and
+  run as doctests from the documents themselves (with `lie-generated`);
+  `tests/doc_examples.rs` keeps only the further contract examples.
 
 ### Removed
 

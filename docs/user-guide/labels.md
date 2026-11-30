@@ -3,7 +3,7 @@
 `LieGroup::irrep(&[a₁, …, a_r])` names an irreducible representation by the
 Dynkin labels of its highest weight. This page explains what those numbers
 mean, how they are numbered for each root system, and how to read off
-dimensions and duals. Every code block is mirrored in `tests/doc_examples.rs`.
+dimensions and duals. Every code block runs as a doctest.
 
 ## Definition
 
@@ -78,6 +78,7 @@ assert_eq!(spin7.irrep(&[0, 0, 1])?.dim_exact(), 8u32); // spinor
 
 let e7 = LieGroup::new(GroupId::e7())?;
 assert_eq!(e7.irrep(&[0, 0, 0, 0, 0, 0, 1])?.dim_exact(), 56u32);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## SU(N) and Young diagrams
@@ -119,6 +120,7 @@ for a in 0..4u32 {
         assert_eq!(su3.irrep(&[a.into(), b.into()])?.dim_exact(), dim);
     }
 }
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Duals
@@ -150,6 +152,7 @@ assert!(e6.dual(&v).dynkin().eq([0, 0, 0, 0, 1, 1]));
 
 let sp4 = LieGroup::new(GroupId::sp(4)?)?;
 assert_eq!(sp4.frobenius_schur_indicator(&sp4.irrep(&[1, 0])?), -1.0);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Global forms
@@ -186,6 +189,7 @@ assert!(u3.irrep_with_charges(&[1, 0], &[-2]).is_ok()); // −2 ≡ 1 (mod 3)
 assert_eq!(u3.irrep_with_charges(&[1, 0], &[0]), Err(LieError::NotAdmissible));
 assert!(u3.irrep_with_charges(&[1, 1], &[3]).is_ok()); // 1 + 2 ≡ 0 (mod 3)
 assert_eq!(u3.irrep_with_charges(&[1, 1], &[1]), Err(LieError::NotAdmissible));
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Rank one and spins
@@ -211,6 +215,7 @@ assert_eq!(three_halves.spin(), Some(HalfInt::new(3, 2)?));
 
 let so3 = LieGroup::new(GroupId::so(3)?)?;
 assert!(so3.irrep_spin(HalfInt::new(1, 2)?).is_err());
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## References

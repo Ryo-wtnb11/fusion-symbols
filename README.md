@@ -79,6 +79,7 @@ let u2 = LieGroup::new(GroupId::u(2)?)?;
 let fundamental = u2.irrep_with_charges(&[1], &[1])?; // SU(2) label 1, U(1) charge 1
 assert_eq!(u2.dim(&fundamental), 2.0);
 assert!(u2.irrep_with_charges(&[1], &[0]).is_err()); // charge must match the SU(2) label mod 2
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Irreps are named by the Dynkin labels of their highest weight, in Bourbaki
@@ -97,6 +98,7 @@ let one = su2.irrep(&[2])?;
 // F^{111}_1[1, 1] = 3 · {1 1 1; 1 1 1} = 3/6
 let f = su2.f_symbol(&one, &one, &one, &one, &one, &one)?;
 assert!((f.get([0, 0, 0, 0]) - 0.5).abs() < 1e-15);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Documentation
