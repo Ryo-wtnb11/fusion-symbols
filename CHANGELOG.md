@@ -67,6 +67,15 @@ value/gauge rule noted below.
   `ProductError::NoBraiding { factor }`) instead of a panic; every braided
   category returns `Ok` with the same value. Migrate `cat.twist(&a)` to
   `cat.twist(&a)?`; an implementor returns `Ok(value)`.
+- **Breaking (errors):** N, F, R, A and B of a simple Lie group of rank two
+  or more (every global form, also as a factor of a composite `LieGroup` or a
+  product) are an exact `0` or an empty block at a vertex whose centre
+  classes differ (`a + b − c` outside the root lattice), even when `a ⊗ b`
+  overflows: such a vertex returned `Err(LieError::LabelOverflow)` before.
+  `fusion`, and every symbol at a class-matching vertex, still report the
+  overflow. The class is decided from the labels before any multiplicity
+  table is read, so a product F, R, A or B rejected by a simple factor's
+  class makes no Product-tier lookup either. No value changes.
 - **Breaking:** `ProductFusion` is named by the product's factors,
   `ProductFusion<'a, C>`, without the iterator-state parameters.
 - Every Cartan-engine CGC channel keeps its exact value as the stored

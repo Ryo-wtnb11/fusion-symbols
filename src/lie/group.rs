@@ -993,6 +993,82 @@ pub(super) fn cartan(root: RootSystem, i: usize, j: usize) -> i64 {
     }
 }
 
+/// The centre `P/Q` of the simply connected group of a root system, whose
+/// elements are the classes of [`root_class`].
+#[derive(Clone, Copy, Debug, PartialEq, Eq)]
+pub(crate) enum Center {
+    /// `Z_m`; a class is its residue in `0..m`.
+    Cyclic(u32),
+    /// `Z2 × Z2`; a class is the two bits `p + 2q`.
+    Klein,
+}
+impl Center {
+    pub(crate) fn of(root: RootSystem) -> Self {
+        match root {
+            // A rank whose Cartan matrix exists has `r² < 2^61` entries.
+            RootSystem::A(r) => Self::Cyclic(u32::try_from(r + 1).expect("rank + 1 fits u32")),
+            RootSystem::B(_) | RootSystem::C(_) | RootSystem::E7 => Self::Cyclic(2),
+            RootSystem::D(r) if !r.is_multiple_of(2) => Self::Cyclic(4),
+            RootSystem::D(_) => Self::Klein,
+            RootSystem::E6 => Self::Cyclic(3),
+            RootSystem::G2 | RootSystem::F4 | RootSystem::E8 => Self::Cyclic(1),
+        }
+    }
+    pub(crate) fn add(self, x: u32, y: u32) -> u32 {
+        match self {
+            Self::Cyclic(m) => {
+                let s = u64::from(x) + u64::from(y);
+                (if s >= u64::from(m) {
+                    s - u64::from(m)
+                } else {
+                    s
+                }) as u32
+            }
+            Self::Klein => x ^ y,
+        }
+    }
+    pub(crate) fn neg(self, x: u32) -> u32 {
+        match self {
+            Self::Cyclic(m) if x != 0 => m - x,
+            _ => x,
+        }
+    }
+}
+
+/// The class in `P/Q` of the weight with Dynkin label `a` (Bourbaki
+/// numbering), as an element of [`Center::of`]. Its kernel is the root
+/// lattice, so `N^c_{ab} = 0` unless `cls(a) + cls(b) = cls(c)`. The
+/// classical characters are the admission coefficients of `su_quotient(n, n)`,
+/// `so`, `psp` and `pso`; E6 and E7 have `a1 − a3 + a5 − a6 (mod 3)` and
+/// `a2 + a5 + a7 (mod 2)`.
+pub(crate) fn root_class(root: RootSystem, a: &[i64]) -> u32 {
+    let r = a.len();
+    let form = |m: i128, c: &dyn Fn(usize) -> i128| {
+        a.iter()
+            .enumerate()
+            .fold(0, |s, (i, &x)| (s + c(i) * i128::from(x)).rem_euclid(m)) as u32
+    };
+    // `t = Σ_(i odd ≤ r−2) aᵢ` of the D characters, 0-based.
+    let t = |i: usize| i + 2 < r && i.is_multiple_of(2);
+    match root {
+        RootSystem::A(_) => form(r as i128 + 1, &|i| i as i128 + 1),
+        RootSystem::B(_) => form(2, &|i| i128::from(i + 1 == r)),
+        RootSystem::C(_) => form(2, &|i| i128::from(i.is_multiple_of(2))),
+        RootSystem::D(_) if !r.is_multiple_of(2) => form(4, &|i| match r - i {
+            1 => 1,
+            2 => -1,
+            _ => 2 * i128::from(t(i)),
+        }),
+        RootSystem::D(_) => {
+            form(2, &|i| i128::from(t(i) || i + 2 == r))
+                + 2 * form(2, &|i| i128::from(t(i) || i + 1 == r))
+        }
+        RootSystem::E6 => form(3, &|i| [1, 0, -1, 0, 1, -1][i]),
+        RootSystem::E7 => form(2, &|i| [0, 1, 0, 0, 1, 0, 1][i]),
+        RootSystem::G2 | RootSystem::F4 | RootSystem::E8 => 0,
+    }
+}
+
 fn sp_rank(m: usize) -> Result<usize, GroupError> {
     if m < 2 || !m.is_multiple_of(2) {
         return Err(GroupError::UnsupportedRank {
@@ -1028,6 +1104,107 @@ fn half_spin_root_system(n: usize) -> Result<RootSystem, GroupError> {
 mod tests {
     use super::{GroupId, RootSystem};
     use std::hash::BuildHasher;
+
+    fn roots_to_rank_8() -> Vec<RootSystem> {
+        let mut roots = vec![
+            RootSystem::G2,
+            RootSystem::F4,
+            RootSystem::E6,
+            RootSystem::E7,
+            RootSystem::E8,
+        ];
+        for r in 1..=8 {
+            roots.extend([RootSystem::A(r), RootSystem::B(r), RootSystem::C(r)]);
+            if r >= 2 {
+                roots.push(RootSystem::D(r));
+            }
+        }
+        roots
+    }
+
+    /// The centre class map has kernel exactly the root lattice: every simple
+    /// root is in class 0 (`Q ⊆ ker`), and the fundamental weights generate a
+    /// group of order `det C = |P/Q|`.
+    #[test]
+    fn centre_class_kernel_is_the_root_lattice() {
+        use super::{cartan, root_class, Center};
+        for root in roots_to_rank_8() {
+            let r = root.rank();
+            let rows: Vec<Vec<i64>> = (0..r)
+                .map(|i| (0..r).map(|j| cartan(root, i, j)).collect())
+                .collect();
+            for row in &rows {
+                assert_eq!(root_class(root, row), 0, "{root:?} {row:?}");
+            }
+            // Bareiss elimination: exact integer determinant.
+            let mut m: Vec<Vec<i128>> = rows
+                .iter()
+                .map(|w| w.iter().map(|&x| x.into()).collect())
+                .collect();
+            let mut prev = 1;
+            for k in 0..r - 1 {
+                assert_ne!(m[k][k], 0, "{root:?}: Cartan leading minors are positive");
+                for i in k + 1..r {
+                    for j in k + 1..r {
+                        m[i][j] = (m[i][j] * m[k][k] - m[i][k] * m[k][j]) / prev;
+                    }
+                }
+                prev = m[k][k];
+            }
+            let det = m[r - 1][r - 1];
+            let center = Center::of(root);
+            let generators: Vec<u32> = (0..r)
+                .map(|i| root_class(root, &(0..r).map(|j| i64::from(i == j)).collect::<Vec<_>>()))
+                .collect();
+            let mut group = std::collections::BTreeSet::from([0]);
+            loop {
+                let next: std::collections::BTreeSet<u32> = group
+                    .iter()
+                    .flat_map(|&x| generators.iter().map(move |&g| center.add(x, g)))
+                    .chain(group.iter().copied())
+                    .collect();
+                if next == group {
+                    break;
+                }
+                group = next;
+            }
+            assert_eq!(group.len() as i128, det, "{root:?}");
+            for &x in &group {
+                assert_eq!(center.add(x, center.neg(x)), 0, "{root:?}");
+            }
+        }
+    }
+
+    /// The class map agrees with the admission of the adjoint and orthogonal
+    /// forms, whose kernel is the root lattice too.
+    #[test]
+    fn centre_class_matches_named_quotient_admission() {
+        use super::root_class;
+        for r in 2..=5 {
+            let forms = [
+                (
+                    RootSystem::A(r),
+                    GroupId::su_quotient(r + 1, r + 1).unwrap(),
+                ),
+                (RootSystem::B(r), GroupId::so(2 * r + 1).unwrap()),
+                (RootSystem::C(r), GroupId::psp(2 * r).unwrap()),
+                (RootSystem::D(r + 1), GroupId::pso(2 * r + 2).unwrap()),
+            ];
+            for (root, group) in forms {
+                let n = root.rank();
+                for k in 0..3usize.pow(n as u32) {
+                    let a: Vec<i64> = (0..n)
+                        .map(|i| (k / 3usize.pow(i as u32) % 3) as i64)
+                        .collect();
+                    assert_eq!(
+                        group.admits(&a, &[]),
+                        root_class(root, &a) == 0,
+                        "{root:?} {a:?}"
+                    );
+                }
+            }
+        }
+    }
 
     #[test]
     fn equal_presentations_share_one_datum_and_keep_content_equality_and_hash() {

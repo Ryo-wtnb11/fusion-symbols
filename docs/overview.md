@@ -138,7 +138,8 @@ hashing represent mathematical identity.
   `LieError::Generation` diagnostics with an error source.
 - Generated Lie fusion and fallible N/F/R/A/B/CGC paths report `LieError::LabelOverflow`
   when a label, weight, dimension or multiplicity exceeds its integer range.
-  Infallible weight-multiplicity queries panic on such failures. Dimension and
+  A vertex whose centre classes differ (`a + b − c` outside the root lattice)
+  is an exact zero for every label size, never an overflow. Infallible weight-multiplicity queries panic on such failures. Dimension and
   phase formulas use exact or parity arithmetic without fixed-width overflow.
 - U(1) symbols decide charge conservation exactly in `i64`, including zero
   channels when the sum is outside the label range. Only fusion reports that

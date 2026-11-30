@@ -2882,8 +2882,8 @@ mod exact_route_tests {
 
     /// Wherever the label-only N answers, it is the multiplicity of `c` in
     /// `fusion(a, b)` and the `nsymbol` value; it answers every vertex of
-    /// the closed-form families and their products, and only the closed-form
-    /// factors' rejections of a composite with a simple factor.
+    /// the closed-form families and their products, and only the centre-class
+    /// zeros of a simple factor of rank two or more.
     #[test]
     fn label_nsymbol_agrees_with_fusion() {
         use crate::fermion::{FermionParity, FermionParityIrrep};
@@ -2995,17 +2995,34 @@ mod exact_route_tests {
             let dynkin: Vec<&[i64]> = dynkin.iter().map(Vec::as_slice).collect();
             let [answered, rejected, vertices] = check(&cover, &box_of(&cover, &dynkin, &[&[]]));
             assert!(answered == rejected && 0 < rejected && answered < vertices);
-            let [answered, ..] = check(
-                &lie(GroupId::su(3)),
-                &box_of(&lie(GroupId::su(3)), &su3, &[&[]]),
-            );
-            assert_eq!(answered, 0, "a simple factor of rank two claims nothing");
+            // A simple factor of rank two or more answers only its centre-class
+            // zeros, and G2 has one class.
+            for (g, rank, classes) in [
+                (lie(GroupId::su(3)), 2, true),
+                (lie(GroupId::su(4)), 3, true),
+                (lie(GroupId::su_quotient(4, 2)), 3, true),
+                (lie(GroupId::sp(4)), 2, true),
+                (lie(GroupId::spin(5)), 2, true),
+                (lie(GroupId::spin(8)), 4, true),
+                (lie(Ok(GroupId::g2())), 2, false),
+            ] {
+                // Every label with Dynkin entries summing to at most two.
+                let dynkin: Vec<Vec<i64>> = (0..3usize.pow(rank))
+                    .map(|k| (0..rank).map(|i| (k / 3usize.pow(i) % 3) as i64).collect())
+                    .filter(|a: &Vec<i64>| a.iter().sum::<i64>() <= 2)
+                    .collect();
+                let dynkin: Vec<&[i64]> = dynkin.iter().map(Vec::as_slice).collect();
+                let [answered, rejected, vertices] = check(&g, &box_of(&g, &dynkin, &[&[]]));
+                assert!(answered == rejected && answered < vertices, "{g:?}");
+                assert_eq!(rejected > 0, classes, "{g:?}");
+            }
         }
     }
 
     /// An F/R/A/B query at a vertex the labels reject is the empty block of
     /// `nsymbol`'s leg shape, answered with no cache tier access, for
-    /// two-leaf tuple and nine-leaf `Vec` products.
+    /// two-leaf tuple and nine-leaf `Vec` products, and for a product whose
+    /// simple factors reject every vertex by centre class.
     #[test]
     fn rejected_vertices_access_no_cache() {
         use crate::lie::{CU1Irrep, HalfInt, CU1};
@@ -3044,6 +3061,27 @@ mod exact_route_tests {
         let mut y = vec![one; 9];
         y[4] = h.clone();
         zero(&p, &vec![h; 9], &y);
+
+        // SU(3) × SU(3) with every label (3, 3): each vertex `3 ⊗ 3 → 3` has
+        // centre classes `1 + 1 ≠ 1`, so all legs are zero.
+        #[cfg(feature = "lie-generated")]
+        {
+            let su3 = LieGroup::new(GroupId::su(3).unwrap()).unwrap();
+            let t = su3.irrep(&[1, 0]).unwrap();
+            let p = Product::new((su3.clone(), su3));
+            let x = (t.clone(), t);
+            let _guard = lock();
+            let _no_cache = crate::cache::forbid_cache_access();
+            let f = p.f_symbol(&x, &x, &x, &x, &x, &x).unwrap();
+            assert_eq!((f.dims(), f.as_slice().len()), ([0; 4], 0));
+            for r in [
+                p.r_symbol(&x, &x, &x).unwrap(),
+                p.a_symbol(&x, &x, &x).unwrap(),
+                p.b_symbol(&x, &x, &x).unwrap(),
+            ] {
+                assert_eq!((r.dims(), r.as_slice().len()), ([0, 0], 0));
+            }
+        }
     }
 
     /// A rejected `Vec` A/B forms no product dual: warm, with its leaves in
