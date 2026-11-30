@@ -268,3 +268,25 @@ pub mod finite;
 pub mod table;
 
 pub mod product;
+
+// The README and user guide are compiled as doctests so their examples track
+// the public API; they use higher-rank groups, so they run with `lie-generated`.
+#[cfg(all(doctest, feature = "lie-generated"))]
+#[doc = include_str!("../README.md")]
+struct ReadmeDoctests;
+
+#[cfg(all(doctest, feature = "lie-generated"))]
+#[doc = include_str!("../docs/user-guide/README.md")]
+struct UserGuideDoctests;
+
+#[cfg(all(doctest, feature = "lie-generated"))]
+#[doc = include_str!("../docs/user-guide/getting-started.md")]
+struct UserGuideGettingStartedDoctests;
+
+#[cfg(all(doctest, feature = "lie-generated"))]
+#[doc = include_str!("../docs/user-guide/labels.md")]
+struct UserGuideLabelsDoctests;
+
+#[cfg(all(doctest, feature = "lie-generated"))]
+#[doc = include_str!("../docs/user-guide/resources.md")]
+struct UserGuideResourcesDoctests;

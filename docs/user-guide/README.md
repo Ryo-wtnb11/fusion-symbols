@@ -7,9 +7,9 @@ This guide shows how to do the common tasks. Install and features are in the
 enumeration, product layout) are in the [design reference](../overview.md);
 per-item details are on [docs.rs](https://docs.rs/fusion-symbols).
 
-Every example compiles with the default features and is mirrored in
-`tests/doc_examples.rs`. Examples that use `?` run inside a function returning
-`Result<(), Box<dyn std::error::Error>>`.
+Every example compiles with the default features and runs as a doctest
+(`cargo test --doc`). Examples that use `?` end with
+`Ok::<(), Box<dyn std::error::Error>>(())`.
 
 ## API at a glance
 
@@ -35,7 +35,7 @@ another type is named.
 | Read a symbol block | `SymbolBlock::{dims, get, as_slice}` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.SymbolBlock.html) |
 | Clebsch–Gordan coefficients | `GroupRepresentations::cgc`, read with `CgcBlock::{dims, get, to_dense}` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.GroupRepresentations.html#tymethod.cgc) |
 | U(1), Z_N, fermion parity, CU(1) | `U1` + `U1Irrep::new`, `ZN::new` + `ZNIrrep::new`, `FermionParity`, `CU1` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/lie/struct.U1.html) |
-| Fibonacci, Ising or another anyon table | `TableCategory::{fibonacci, ising, by_uuid, object}` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/table/struct.TableCategory.html) |
+| Fibonacci, Ising or another anyon table | `TableCategory::{fibonacci, ising, by_uuid}`, `object_at` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/table/struct.TableCategory.html) |
 | Several symmetries at once | `Product::new((a, b))`, `Product::new(vec![…])` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/product/struct.Product.html#method.new) |
 | Test an object before use (no panic) | `contains(a)` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.FusionCategory.html#method.contains) |
 | Enumerate objects | `object_count`, `object_at`, `object_index` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.FusionCategory.html#method.object_count) |
@@ -93,6 +93,7 @@ assert_eq!(t2.group_id().torus_rank(), 2);
 // Same root system, different global forms: different groups.
 assert_ne!(so5.group_id(), spin5.group_id());
 assert_ne!(psu3.group_id(), su3.group_id());
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Named constructors: `su(n)`, `su_quotient(n, k)` (PSU(n) is `su_quotient(n, n)`), `u(n)`,
@@ -124,6 +125,7 @@ let e6 = LieGroup::new(GroupId::e6())?;
 let v = e6.irrep(&[1, 0, 0, 0, 0, 0])?;
 assert!(e6.dual(&v).dynkin().eq([0, 0, 0, 0, 0, 1]));
 assert_eq!(e6.frobenius_schur_indicator(&v), 0.0);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 `GroupId::new(roots, torus_rank, generators)` takes square integer row
@@ -163,6 +165,7 @@ assert_eq!(u2.irrep_with_charges(&[1], &[0]), Err(LieError::NotAdmissible));
 let spinor = [0, 1];
 assert!(LieGroup::new(GroupId::spin(5)?)?.irrep(&spinor).is_ok());
 assert!(LieGroup::new(GroupId::so(5)?)?.irrep(&spinor).is_err());
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Read labels back with the allocation-free iterators `dynkin()` and
@@ -186,6 +189,7 @@ let f = su2.f_symbol(&half, &half, &half, &half, &unit, &unit)?;
 assert_eq!(f.get([0, 0, 0, 0]), -0.5);
 let r = su2.r_symbol(&half, &half, &unit)?;
 assert_eq!(r.get([0, 0]), -1.0);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 - `fusion(a, b)` yields each outcome `(c, N)` once, with its multiplicity
@@ -229,6 +233,7 @@ let f = su3.f_symbol(&eight, &eight, &eight, &eight, &eight, &eight)?;
 assert_eq!(f.dims(), [2, 2, 2, 2]);
 let r = su3.r_symbol(&eight, &eight, &eight)?;
 assert_eq!(r.dims(), [2, 2]); // square: N(a,b,c) = N(b,a,c) = 2
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Every block is read through `category::SymbolBlock` (`dims`, `get`,
@@ -250,6 +255,7 @@ let eight = su3.irrep(&[1, 1])?;
 let c = su3.cgc(&eight, &eight, &eight)?;
 assert_eq!(c.dims(), [8, 8, 8, 2]); // [dim a, dim b, dim c, N(a,b,c)]
 assert!(c.get([0, 2, 0, 1]) < 0.0);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 `get([m1, m2, m3, mu])` reads one coefficient and panics outside the axes.
@@ -275,6 +281,7 @@ let half = su2.irrep(&[1])?;
 let c = su2.cgc(&half, &half, &su2.unit())?;
 // <1/2 +1/2, 1/2 -1/2 | 0 0> = 1/sqrt(2)
 assert!((c.get([1, 0, 0, 0]) - 0.5f64.sqrt()).abs() < 1e-15);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 ## Abelian and finite categories
@@ -299,6 +306,7 @@ assert_eq!(FermionParity.twist(&FermionParityIrrep::ODD)?, -1.0);
 let a = CU1Irrep::new(HalfInt::new(1, 2)?, 2)?;
 let channels: Vec<_> = CU1.fusion(&a, &a)?.collect();
 assert_eq!(channels, [(CU1.unit(), 1), (CU1Irrep::new(HalfInt::from_doubled(0), 1)?, 1), (CU1Irrep::new(HalfInt::new(2, 2)?, 2)?, 1)]);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 `U1` is the same group as `LieGroup::new(GroupId::u(1)?)`, with `Copy` labels
@@ -326,6 +334,7 @@ assert!((f.re - 1.0 / golden).abs() < 1e-12);
 
 assert!(TableCategory::shipped_uuids().len() >= 74);
 assert!(matches!(TableCategory::by_uuid("not-a-uuid"), Err(TableError::UnknownCategory)));
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Open a category with `fibonacci()`, `ising()`, or `by_uuid(uuid)`;
@@ -365,6 +374,7 @@ assert_eq!(c.get([1, 1, 2, 0]), 1.0);
 
 let chain = Product::new(vec![U1; 4]);
 assert_eq!(chain.unit(), vec![U1.unit(); 4]);
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 Nesting is kept: `Product::new((Product::new((a, b)), c))` has objects
@@ -391,7 +401,7 @@ Each category has one error type: `LieError`, `U1Error`, `CU1Error`,
 | Label, weight or multiplicity beyond its integer type | `LieError::LabelOverflow` (and `U1Error`/`CU1Error::LabelOverflow`); a product multiplicity beyond `u32` is `ProductError::Overflow` |
 | E₆ irrep that is not self-dual, with dimension above `u32::MAX` (its Frobenius–Schur phase is generated in a basis with `u32` indices) | `LieError::LabelOverflow` from `irrep`, and from `fusion` when an outcome is such a label |
 | Z_N modulus zero | `ZNError::ZeroModulus` |
-| Invalid CU(1) label `(twice_charge, s)` | `CU1Error::InvalidLabel` |
+| Invalid CU(1) label `CU1Irrep::new(j, s)` | `CU1Error::InvalidLabel { twice_charge, s }` (`twice_charge` is `2j`) |
 | Cache budgets configured after a cache operation or a second time | `CacheBudgetError::AlreadyInitialized` |
 | Group needs `lie-generated` | `LieError::Unsupported { requires }` |
 | Numerical generation failed its checks (including a complex irrep's Frobenius–Schur phase) | `LieError::Generation` with an error source |
@@ -418,6 +428,7 @@ println!("{} entries, {} bytes, {} hits", six_j.entries, six_j.bytes, six_j.hits
 // A sum over tiers combines independent snapshots; use it for reporting only.
 let total: usize = CoefficientCacheTier::ALL.iter().map(|&t| tier_stats(t).bytes).sum();
 println!("{total} bytes retained across all tiers");
+Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
 The application, not a library, owns the policy: configure smaller budgets
