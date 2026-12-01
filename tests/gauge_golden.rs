@@ -6,7 +6,7 @@
 //! (A(1) is multiplicity free). Release-only cases are `#[ignore]`d and run by
 //! the CI job `bit_identity`, except the E8 `N ≥ 2` golden
 //! (`e8_n2_golden`), a manual pre-release gate on a machine with at least
-//! 48 GB.
+//! 32 GB.
 //!
 //! Golden values are not an independent oracle of the mathematics: the exact
 //! identities are checked in `src/lie/general/cgc/tests.rs`, and the external
@@ -243,15 +243,15 @@ fn n2_golden_channels_are_certified() {
 /// entries of both multiplicity copies and the `2 × 2` block `R^{ab}_c`, which
 /// mixes the two copies.
 ///
-/// A manual pre-release gate on a machine with at least 48 GB, not run by CI
+/// A manual pre-release gate on a machine with at least 32 GB, not run by CI
 /// (`docs/gauge_cartan.md` §8, oracle 9): R builds both orders of the channel,
-/// which needs the 48 GB. The literals are
+/// which is what needs the memory. The literals are
 /// the values of the gated engine (generation gates 1–7 of §7 pass on both
 /// channels and on the R block), recorded once; like every golden they pin the
 /// gauge rather than check it against an independent oracle.
 #[cfg(feature = "lie-generated")]
 #[test]
-#[ignore = "heavy (tens of minutes, tens of GiB); release only; no CI job, run from the pre-release checklist"]
+#[ignore = "heavy (minutes, above 10 GiB); release only; no CI job, run from the pre-release checklist"]
 fn e8_n2_golden() {
     let g = LieGroup::new(GroupId::e8()).unwrap();
     let [a, b] = [[1, 0, 0, 0, 0, 0, 0, 0], [0, 0, 0, 0, 0, 0, 1, 0]].map(|l| g.irrep(&l).unwrap());

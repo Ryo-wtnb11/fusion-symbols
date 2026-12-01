@@ -19,20 +19,12 @@ basis order or label order. The release also breaks public API:
 `FusionCategory::twist` returns a `Result`, the `Cgc` type of a product is
 `LieCgc`, `ProductFusion` has new type parameters, a vertex of a higher-rank
 simple Lie group whose centre classes differ is an exact zero instead of
-`LabelOverflow`, and the duplicate or unused calls listed under Removed are
+`LabelOverflow`, and the duplicate or unused calls listed as removed are
 gone. Disk-cache files written by 0.12 are recreated on enable.
 
-### Added
+### Breaking
 
-- `PrefillRequest::{a_symbol, b_symbol}`: A and B are retained as their own
-  rounded blocks, so warming the F block and phase they read no longer
-  warms them.
-- `ProductError::Gate`: a composed product F or R whose rounding fails its
-  gate (finite entries, unitarity).
-
-### Changed
-
-- **Breaking (values):** products of Lie categories are exact when every
+- **Values.** Products of Lie categories are exact when every
   factor supplies exact values: F, R, A and B of a product (tuple, `Vec`,
   nested, or a composite `LieGroup`) whose factors are Lie groups, tori,
   U(1), CU(1), Z_N or fermion parity are the exact products of the factors'
@@ -44,7 +36,7 @@ gone. Disk-cache files written by 0.12 are recreated on enable.
   flattened through any nesting, left to right in `f64`. A nested product
   therefore gives the flat product's value, and each leaf N and block is
   evaluated once per query.
-- **Breaking (values and type):** product CGCs are exact compositions
+- **Values and type.** Product CGCs are exact compositions
   rounded once: each entry of a product (tuple, `Vec`, nested, or a
   composite `LieGroup`) of Lie groups, tori, U(1) and Z_N is the exact
   product of the factors' exact entries, rounded once (values move by up to
@@ -57,7 +49,7 @@ gone. Disk-cache files written by 0.12 are recreated on enable.
   through `CgcBlock` as before, and a factor's own block from that factor's
   `cgc`. A product with a factor defined outside the crate returns a
   `LieCgc` of the left-to-right `f64` products of its factors' entries.
-- **Breaking (values):** `sqrt_dim`, `inv_sqrt_dim` and `inv_dim` of every
+- **Values.** `sqrt_dim`, `inv_sqrt_dim` and `inv_dim` of every
   category with integer dimensions (Lie groups and their products, CU(1),
   U(1), Z_N, fermion parity) are correctly rounded once from the exact
   dimension: `inv_sqrt_dim` is no longer the reciprocal of the rounded root
@@ -66,23 +58,21 @@ gone. Disk-cache files written by 0.12 are recreated on enable.
   multiplies the exact dimensions and rounds `dim` and each derived value
   once; a product with a table factor still multiplies the factor values
   left to right.
-- **Breaking (values):** CU(1) A and B are formed exactly from its exact F
+- **Values.** CU(1) A and B are formed exactly from its exact F
   and rounded once, so unit values are exactly `±1`; F and R are unchanged.
-- **Breaking (values):** F, R, A and B of every simple Lie type, and A and B
+- **Values.** F, R, A and B of every simple Lie type, and A and B
   of SU(2) and its presentations, are the exact values rounded once
   (`docs/gauge_cartan.md` §6.2), no longer binary64 contractions whose
   every product and sum was rounded. Values move by a few ulp; persisted F
   and R rows are exact blocks (storage schema 3), and a row whose rounded
   view fails its gate is regenerated rather than retained.
-- The default tier caps sum to 512 MiB (Wigner 6j, F, R, Product and CGC)
-  in every build.
-- **Breaking:** `FusionCategory::twist` returns
+- `FusionCategory::twist` returns
   `Result<Self::Scalar, Self::Error>`. On a category without braiding it is
   the error `r_symbol` returns (`TableError::NoBraiding`,
   `ProductError::NoBraiding { factor }`) instead of a panic; every braided
   category returns `Ok` with the same value. Migrate `cat.twist(&a)` to
   `cat.twist(&a)?`; an implementor returns `Ok(value)`.
-- **Breaking (errors):** N, F, R, A and B of a simple Lie group of rank two
+- **Errors.** N, F, R, A and B of a simple Lie group of rank two
   or more (every global form, also as a factor of a composite `LieGroup` or a
   product) are an exact `0` or an empty block at a vertex whose centre
   classes differ (`a + b − c` outside the root lattice), even when `a ⊗ b`
@@ -91,39 +81,11 @@ gone. Disk-cache files written by 0.12 are recreated on enable.
   overflow. The class is decided from the labels before any multiplicity
   table is read, so a product F, R, A or B rejected by a simple factor's
   class makes no Product-tier lookup either. No value changes.
-- **Breaking:** `ProductFusion` is named by the product's factors,
+- `ProductFusion` is named by the product's factors,
   `ProductFusion<'a, C>`, without the iterator-state parameters.
-- Every Cartan-engine CGC channel keeps its exact value as the stored
-  authority: per multiplicity index, integer coordinates on one common
-  denominator with the content divided out, and one vertex radicand. The
-  rounded channel that `cgc` serves is a view derived from it, entry by
-  entry, by the one conversion that already rounded every CGC. No
-  coefficient value changes. The CGC tier also retains highest-weight seeds
-  and irrep norm tables, and a view evicted while its exact channel is
-  resident is rounded again without a descent.
-- The disk cache stores exact CGC rows only (storage schema 3): exact
-  channels, seeds and norm tables (the norms only; their integer form is
-  rebuilt on load), checked by structural decoders before any arithmetic. A loaded channel is rounded into its view as after a
-  generation, building no irrep module when its norm tables are stored:
-  the first view of a loaded channel costs one conversion per entry
-  (in team sections under `prefill` with a team, on the calling thread
-  otherwise). Files written by 0.12 are recreated on enable.
-- Cost of keeping the exact channels, measured on a Xeon Platinum 9242
-  against 0.12.2 over 16 channels: warm lookups are unchanged; a cold
-  generation takes 0.75-1.08 times as long at one thread and 0.77-1.11 times
-  at four to eight (faster on channels of a few thousand entries or more,
-  up to a tenth slower on sub-millisecond ones); a channel is charged
-  1.06-1.87 times the cache bytes; a disk row of a large channel is
-  0.67-0.88 times the size; the first view of a channel loaded from disk
-  takes 1.2-3.1 times as long, because the disk now holds exact values.
-- The Rust blocks of `README.md` and `docs/user-guide/` are compiled and
-  run as doctests from the documents themselves (with `lie-generated`);
-  `tests/doc_examples.rs` keeps only the further contract examples.
 
-### Removed
-
-Each item had a second public spelling of an existing call or no consumer;
-the replacement is given.
+Removed, each with its replacement: every item had a second public spelling
+of an existing call or no consumer.
 
 - `TableCategory::object(i)` → `object_at(u64::from(i) - 1)`;
   `TableObject::index()` → `object_index(&a)? + 1` (both one-based before).
@@ -153,6 +115,48 @@ the replacement is given.
   bound with its `Output`).
 - `impl From<ProductError<LieError>> for LieError` (a composite group
   already returns `LieError`).
+
+### Added
+
+- `PrefillRequest::{a_symbol, b_symbol}`: A and B are retained as their own
+  rounded blocks, so warming the F block and phase they read no longer
+  warms them.
+- `ProductError::Gate`: a composed product F or R whose rounding fails its
+  gate (finite entries, unitarity).
+
+### Changed
+
+- The default tier caps sum to 512 MiB (Wigner 6j, F, R, Product and CGC)
+  in every build.
+- Every Cartan-engine CGC channel keeps its exact value as the stored
+  authority: per multiplicity index, integer coordinates on one common
+  denominator with the content divided out, and one vertex radicand. The
+  rounded channel that `cgc` serves is a view derived from it, entry by
+  entry, by the one conversion that already rounded every CGC. No
+  coefficient value changes. The CGC tier also retains highest-weight seeds
+  and irrep norm tables, and a view evicted while its exact channel is
+  resident is rounded again without a descent.
+- The disk cache stores exact CGC rows only (storage schema 3): exact
+  channels, seeds and norm tables (the norms only; their integer form is
+  rebuilt on load), checked by structural decoders before any arithmetic. A loaded channel is rounded into its view as after a
+  generation, building no irrep module when its norm tables are stored:
+  the first view of a loaded channel costs one conversion per entry
+  (in team sections under `prefill` with a team, on the calling thread
+  otherwise). Files written by 0.12 are recreated on enable.
+- Cost of keeping the exact channels, measured on a Xeon Platinum 9242
+  against 0.12.2 over 16 channels: warm lookups are unchanged; a cold
+  generation takes 0.75-1.08 times as long at one thread and 0.77-1.11 times
+  at four to eight (faster on channels of a few thousand entries or more,
+  up to a tenth slower on sub-millisecond ones); a channel is charged
+  1.06-1.87 times the cache bytes; a disk row of a large channel is
+  0.67-0.88 times the size; the first view of a channel loaded from disk
+  takes 1.2-3.1 times as long, because the disk now holds exact values.
+- The Rust blocks of `README.md` and `docs/user-guide/` are compiled and
+  run as doctests from the documents themselves (with `lie-generated`);
+  `tests/doc_examples.rs` keeps only the further contract examples.
+- The published crate leaves out repository maintenance files (`.github/`,
+  `AGENTS.md`, `api/`, `scripts/`, `tools/`); sources, data, tests, benches,
+  examples and docs are unchanged.
 
 ### Performance
 

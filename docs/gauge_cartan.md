@@ -497,14 +497,6 @@ coefficients are omitted; an exactly nonzero coefficient that rounds to a
 signed zero keeps its entry. An absent entry reads `+0.0`. There is no purge
 threshold.
 
-*Specification correction (#262).* The former rule was correctly rounded only
-for exact magnitudes at least `2^-1022`: a smaller value was first rounded to
-a 53-bit significand and then rounded again to the subnormal spacing
-`2^-1074`, which can miss the nearest `f64` by one subnormal step (or return
-the smallest normal `2^-1022` for a value just below it). The rule is now one
-rounding on the `2^-1074` grid below `2^-1022`; values of magnitude at least
-`2^-1022` are unchanged.
-
 The public block `GroupRepresentations::cgc(a, b, c)` has axes
 `[m_a, m_b, m_c, μ]` with lengths `[d_a, d_b, d_c, N]`, indexed as in §3.
 
@@ -669,12 +661,9 @@ CGC (TensorKitSectors `Fsymbol_from_fusiontensor`, SUNRepresentations
 ### 6.2 Exact values and rounding (normative)
 
 Every F, R, A and B entry is computed **exactly** and rounded **once**,
-correctly to nearest (§4.7), like every CGC entry. Revisions before 0.13
-evaluated these contractions in binary64 with a normative operation order;
-that rounded every product and partial sum, so a returned value could
-differ from the correctly rounded exact value by several ulp, and that
-order was part of the gauge. It is not any more: the value is the exact
-contraction, and its bits are those of its one rounding.
+correctly to nearest (§4.7), like every CGC entry. The value is the exact
+contraction and its bits are those of its one rounding; no operation order
+is part of the gauge.
 
 **Exact form.** A CGC entry is `X·√(ρ_μ n^a_{m_a} n^b_{m_b}/n^c_{m_c})`
 with the integer coordinate `X` and vertex `ρ_μ` of the exact channel (§4.7)
@@ -809,8 +798,8 @@ pipeline's own descriptors to compute expected values.
    for every family that has one (`A_1` is multiplicity free, so its goldens
    are all `N = 1`), and compare them **bitwise**. The E8 `N ≥ 2` golden
    (`3875 ⊗ 30380 → 30380`, `N = 2`, CGC and R) is required like the others
-   but, at about 31 GB peak RSS and 19 minutes, runs as a manual pre-release
-   gate on a machine with at least 48 GB instead of in CI
+   but, at up to 16 GB peak RSS, runs as a manual pre-release
+   gate on a machine with at least 32 GB instead of in CI
    ([developer guide](developer/README.md)). Two cold generations in separate
    processes give identical bytes. External-reference oracles (6) use
    tolerances; goldens do not.

@@ -12,6 +12,9 @@ description = "Fusion-category and representation data for symmetric tensors: ex
 repository = "https://github.com/Ryo-wtnb11/fusion-symbols"
 keywords = ["recoupling", "clebsch-gordan", "wigner", "lie-group", "6j"]
 categories = ["mathematics", "science"]
+# Repository maintenance only: nothing in the crate, its tests or its docs reads
+# these. `tools/` generates `src/table/catalog.rs` and `data/` offline.
+exclude = ["/.github", "/.gitignore", "/AGENTS.md", "/api", "/scripts", "/tools"]
 
 # docs.rs builds the generated SU(N)/SO(N)/Sp(2N) surfaces too, not just the
 # base SU(2) path, and include the optional table catalog. The generated
