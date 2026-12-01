@@ -44,7 +44,7 @@ non-abelian groups Rep(G) are not provided.
 
 ```toml
 [dependencies]
-fusion-symbols = "0.12"
+fusion-symbols = "0.13"
 ```
 
 | Feature | Default | Adds |

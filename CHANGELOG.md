@@ -7,6 +7,21 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
+## [0.13.0] - 2026-12-01
+
+Coefficient values change: F, R, A and B of every Lie category and of
+products of Lie categories, product CGCs, and the derived dimensions
+(`sqrt_dim`, `inv_sqrt_dim`, `inv_dim`) are now the exact values rounded
+once, so they move by up to a few ulp from 0.12.2; the gauge
+specification (`docs/gauge_cartan.md` §6.2) and the goldens record the new
+values. The entries below report no change of sign or phase convention,
+basis order or label order. The release also breaks public API:
+`FusionCategory::twist` returns a `Result`, the `Cgc` type of a product is
+`LieCgc`, `ProductFusion` has new type parameters, a vertex of a higher-rank
+simple Lie group whose centre classes differ is an exact zero instead of
+`LabelOverflow`, and the duplicate or unused calls listed under Removed are
+gone. Disk-cache files written by 0.12 are recreated on enable.
+
 ### Added
 
 - `PrefillRequest::{a_symbol, b_symbol}`: A and B are retained as their own
@@ -125,8 +140,8 @@ the replacement is given.
   `[m₁, m₂, m₃, μ]`, `m` ascending), from which
   `3j(m₁, m₂, m₃) = (−1)^{j₁−j₂−m₃} / √(2j₃+1) · ⟨j₁ m₁; j₂ m₂ | j₃ −m₃⟩`.
 - `CoefficientCacheTier::Wigner3j` (the 3j tier had no consumer left) and
-  `cache::BASE_CACHE_MAX_BYTES` (the sum of the default limits; read
-  `cache_budgets().limit(tier)` per tier).
+  `cache::BASE_CACHE_MAX_BYTES` and `cache::GENERATED_CACHE_MAX_BYTES` (sums
+  of the default limits; read `cache_budgets().limit(tier)` per tier).
 - `U1Irrep::UNIT` → `U1.unit()`; `CU1Irrep::VACUUM` → `CU1.unit()`;
   `CU1Irrep::PSEUDOSCALAR` → `CU1Irrep::new(HalfInt::from_doubled(0), 1)?`;
   `FermionParityIrrep::new(odd)` → `FermionParityIrrep::{EVEN, ODD}`.
@@ -1667,7 +1682,8 @@ consumers may key caches and persisted data on the crate version. Such a
 change ships as a specification edit, a breaking entry in this file,
 regenerated golden values and a semver-breaking release, in one pull request.
 
-[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.2...HEAD
+[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.11.0...v0.12.0
