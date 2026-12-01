@@ -461,6 +461,7 @@ mod tests {
     /// several factor failures are the serial entry's errors.
     #[cfg(feature = "lie-generated")]
     #[test]
+    #[ignore = "needs an isolated global cache; light; CI test_suites default job runs it by exact name, single thread"]
     fn composite_items_keep_the_product_dispatch() {
         let _guard = lock();
         let first = |r: &PrefillRequest| observe(&r.group, &r.items[0]).map(drop);
