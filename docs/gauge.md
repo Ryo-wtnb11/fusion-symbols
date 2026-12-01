@@ -27,12 +27,12 @@ A change to a returned coefficient value, its normalization, or the canonical
 convention it is expressed in is not an ordinary change. It is a
 **specification correction**, and it requires, in one pull request:
 
-1. **The spec edit.** The changed rule edited in the governing document, with
-   the defect it corrects stated: what the old rule got wrong, not merely what
-   the new rule says.
-2. **A CHANGELOG breaking-change entry** naming the spec correction, so a
-   consumer reading only the changelog learns that persisted coefficients are
-   stale.
+1. **The spec edit.** The changed rule edited in the governing document, which
+   states only the rule in force.
+2. **A CHANGELOG breaking-change entry** naming the spec correction and the
+   defect it corrects (what the old rule got wrong, not merely what the new
+   rule says), so a consumer reading only the changelog learns that persisted
+   coefficients are stale.
 3. **Regenerated golden values** (`tests/gauge_golden.rs`).
 4. **A semver-breaking release** carrying the change.
 
@@ -62,11 +62,7 @@ factor are the closed forms below.
   rational under a square root) with a **single final rounding** to `f64`,
   to nearest with ties to even over the whole `f64` range including
   subnormal results (`lie/su2.rs` module docs, `docs/gauge_cartan.md` §4.7).
-  *Specification correction (#262):* the former rounding was single only for
-  exact magnitudes at least `2^-1022`; a smaller value was rounded to 53 bits
-  and then again to the subnormal spacing, which can miss the nearest `f64`
-  by one subnormal step (for example
-  `clebsch_gordan(1035, -1035, 1015, 1015, 2050, -20)`). No intermediate rounding: the dimension factors fold
+  No intermediate rounding: the dimension factors fold
   into the radicand (`times_sqrt_int`) and phases into the sign. Where the
   presented value is `f64` (`lie/su2.rs::f_symbol`) it is a *presentation* of that
   same exact value, never an independent computation. This is value-fixing: a

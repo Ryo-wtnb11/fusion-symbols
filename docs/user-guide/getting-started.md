@@ -13,7 +13,7 @@ Every example compiles with the default features and runs as a doctest
 
 ```toml
 [dependencies]
-fusion-symbols = "0.12"
+fusion-symbols = "0.13"
 ```
 
 | You use | Feature |

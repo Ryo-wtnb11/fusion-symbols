@@ -90,10 +90,10 @@ cargo test --release --all-features --test integration -- --include-ignored --sk
 
 ### Pre-release checklist
 
-Before every release, on a machine with at least 48 GB of memory and nothing
+Before every release, on a machine with at least 32 GB of memory and nothing
 else memory-heavy running, run the E8 `N ≥ 2` golden (`3875 ⊗ 30380 → 30380`,
-CGC and R; about 19 minutes and 31 GB peak RSS on Apple M-series), which CI
-does not run:
+CGC and R; about 2 minutes and 11 to 16 GB peak RSS on Apple M-series), which
+CI does not run:
 
 ```sh
 cargo test --release --all-features --test integration -- --ignored --exact gauge_golden::e8_n2_golden

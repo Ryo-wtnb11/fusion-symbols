@@ -7,17 +7,24 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
-### Added
+## [0.13.0] - 2026-12-01
 
-- `PrefillRequest::{a_symbol, b_symbol}`: A and B are retained as their own
-  rounded blocks, so warming the F block and phase they read no longer
-  warms them.
-- `ProductError::Gate`: a composed product F or R whose rounding fails its
-  gate (finite entries, unitarity).
+Coefficient values change: F, R, A and B of every Lie category and of
+products of Lie categories, product CGCs, and the derived dimensions
+(`sqrt_dim`, `inv_sqrt_dim`, `inv_dim`) are now the exact values rounded
+once, so they move by up to a few ulp from 0.12.2; the gauge
+specification (`docs/gauge_cartan.md` §6.2) and the goldens record the new
+values. The entries below report no change of sign or phase convention,
+basis order or label order. The release also breaks public API:
+`FusionCategory::twist` returns a `Result`, the `Cgc` type of a product is
+`LieCgc`, `ProductFusion` has new type parameters, a vertex of a higher-rank
+simple Lie group whose centre classes differ is an exact zero instead of
+`LabelOverflow`, and the duplicate or unused calls listed as removed are
+gone. Disk-cache files written by 0.12 are recreated on enable.
 
-### Changed
+### Breaking
 
-- **Breaking (values):** products of Lie categories are exact when every
+- **Values.** Products of Lie categories are exact when every
   factor supplies exact values: F, R, A and B of a product (tuple, `Vec`,
   nested, or a composite `LieGroup`) whose factors are Lie groups, tori,
   U(1), CU(1), Z_N or fermion parity are the exact products of the factors'
@@ -29,7 +36,7 @@ value/gauge rule noted below.
   flattened through any nesting, left to right in `f64`. A nested product
   therefore gives the flat product's value, and each leaf N and block is
   evaluated once per query.
-- **Breaking (values and type):** product CGCs are exact compositions
+- **Values and type.** Product CGCs are exact compositions
   rounded once: each entry of a product (tuple, `Vec`, nested, or a
   composite `LieGroup`) of Lie groups, tori, U(1) and Z_N is the exact
   product of the factors' exact entries, rounded once (values move by up to
@@ -42,7 +49,7 @@ value/gauge rule noted below.
   through `CgcBlock` as before, and a factor's own block from that factor's
   `cgc`. A product with a factor defined outside the crate returns a
   `LieCgc` of the left-to-right `f64` products of its factors' entries.
-- **Breaking (values):** `sqrt_dim`, `inv_sqrt_dim` and `inv_dim` of every
+- **Values.** `sqrt_dim`, `inv_sqrt_dim` and `inv_dim` of every
   category with integer dimensions (Lie groups and their products, CU(1),
   U(1), Z_N, fermion parity) are correctly rounded once from the exact
   dimension: `inv_sqrt_dim` is no longer the reciprocal of the rounded root
@@ -51,23 +58,21 @@ value/gauge rule noted below.
   multiplies the exact dimensions and rounds `dim` and each derived value
   once; a product with a table factor still multiplies the factor values
   left to right.
-- **Breaking (values):** CU(1) A and B are formed exactly from its exact F
+- **Values.** CU(1) A and B are formed exactly from its exact F
   and rounded once, so unit values are exactly `±1`; F and R are unchanged.
-- **Breaking (values):** F, R, A and B of every simple Lie type, and A and B
+- **Values.** F, R, A and B of every simple Lie type, and A and B
   of SU(2) and its presentations, are the exact values rounded once
   (`docs/gauge_cartan.md` §6.2), no longer binary64 contractions whose
   every product and sum was rounded. Values move by a few ulp; persisted F
   and R rows are exact blocks (storage schema 3), and a row whose rounded
   view fails its gate is regenerated rather than retained.
-- The default tier caps sum to 512 MiB (Wigner 6j, F, R, Product and CGC)
-  in every build.
-- **Breaking:** `FusionCategory::twist` returns
+- `FusionCategory::twist` returns
   `Result<Self::Scalar, Self::Error>`. On a category without braiding it is
   the error `r_symbol` returns (`TableError::NoBraiding`,
   `ProductError::NoBraiding { factor }`) instead of a panic; every braided
   category returns `Ok` with the same value. Migrate `cat.twist(&a)` to
   `cat.twist(&a)?`; an implementor returns `Ok(value)`.
-- **Breaking (errors):** N, F, R, A and B of a simple Lie group of rank two
+- **Errors.** N, F, R, A and B of a simple Lie group of rank two
   or more (every global form, also as a factor of a composite `LieGroup` or a
   product) are an exact `0` or an empty block at a vertex whose centre
   classes differ (`a + b − c` outside the root lattice), even when `a ⊗ b`
@@ -76,8 +81,53 @@ value/gauge rule noted below.
   overflow. The class is decided from the labels before any multiplicity
   table is read, so a product F, R, A or B rejected by a simple factor's
   class makes no Product-tier lookup either. No value changes.
-- **Breaking:** `ProductFusion` is named by the product's factors,
+- `ProductFusion` is named by the product's factors,
   `ProductFusion<'a, C>`, without the iterator-state parameters.
+
+Removed, each with its replacement: every item had a second public spelling
+of an existing call or no consumer.
+
+- `TableCategory::object(i)` → `object_at(u64::from(i) - 1)`;
+  `TableObject::index()` → `object_index(&a)? + 1` (both one-based before).
+  `TableError::UnknownObject` goes with them.
+- `TableCategory::by_code(code)` / `code()` → `by_uuid(uuid)` / `uuid()`;
+  codes are not stable across database versions.
+- `TableProvenance::write_canonical_bytes` and `table::PROJECTION_EPOCH`
+  (crate-private; no consumer outside the crate's tests).
+- `lie::su2::{wigner_3j, wigner_6j, clebsch_gordan}` and
+  `lie::su2::SignedSqrtRational`; `lie::su2` is no longer public. Use the
+  category traits on `LieGroup::new(GroupId::su(2)?)?`: `f_symbol(j₁, …, j₆)`
+  is `(−1)^{j₁+j₂+j₃+j₄} √((2j₅+1)(2j₆+1)) {j₁ j₂ j₅; j₃ j₄ j₆}`, and
+  `cgc(a, b, c)` gives the Clebsch–Gordan coefficients (axes
+  `[m₁, m₂, m₃, μ]`, `m` ascending), from which
+  `3j(m₁, m₂, m₃) = (−1)^{j₁−j₂−m₃} / √(2j₃+1) · ⟨j₁ m₁; j₂ m₂ | j₃ −m₃⟩`.
+- `CoefficientCacheTier::Wigner3j` (the 3j tier had no consumer left) and
+  `cache::BASE_CACHE_MAX_BYTES` and `cache::GENERATED_CACHE_MAX_BYTES` (sums
+  of the default limits; read `cache_budgets().limit(tier)` per tier).
+- `U1Irrep::UNIT` → `U1.unit()`; `CU1Irrep::VACUUM` → `CU1.unit()`;
+  `CU1Irrep::PSEUDOSCALAR` → `CU1Irrep::new(HalfInt::from_doubled(0), 1)?`;
+  `FermionParityIrrep::new(odd)` → `FermionParityIrrep::{EVEN, ODD}`.
+- `CU1Irrep::twice_charge()` → `charge().doubled()`.
+- `GroupId::psu(n)` → `GroupId::su_quotient(n, n)`.
+- `U1::group_id()` → `GroupId::u(1)`.
+- `Product::into_factors()` → `factors()` (clone what is kept).
+- `Promote::{left, right}` (now a sealed supertrait; `Promote` stays as a
+  bound with its `Output`).
+- `impl From<ProductError<LieError>> for LieError` (a composite group
+  already returns `LieError`).
+
+### Added
+
+- `PrefillRequest::{a_symbol, b_symbol}`: A and B are retained as their own
+  rounded blocks, so warming the F block and phase they read no longer
+  warms them.
+- `ProductError::Gate`: a composed product F or R whose rounding fails its
+  gate (finite entries, unitarity).
+
+### Changed
+
+- The default tier caps sum to 512 MiB (Wigner 6j, F, R, Product and CGC)
+  in every build.
 - Every Cartan-engine CGC channel keeps its exact value as the stored
   authority: per multiplicity index, integer coordinates on one common
   denominator with the content divided out, and one vertex radicand. The
@@ -104,40 +154,9 @@ value/gauge rule noted below.
 - The Rust blocks of `README.md` and `docs/user-guide/` are compiled and
   run as doctests from the documents themselves (with `lie-generated`);
   `tests/doc_examples.rs` keeps only the further contract examples.
-
-### Removed
-
-Each item had a second public spelling of an existing call or no consumer;
-the replacement is given.
-
-- `TableCategory::object(i)` → `object_at(u64::from(i) - 1)`;
-  `TableObject::index()` → `object_index(&a)? + 1` (both one-based before).
-  `TableError::UnknownObject` goes with them.
-- `TableCategory::by_code(code)` / `code()` → `by_uuid(uuid)` / `uuid()`;
-  codes are not stable across database versions.
-- `TableProvenance::write_canonical_bytes` and `table::PROJECTION_EPOCH`
-  (crate-private; no consumer outside the crate's tests).
-- `lie::su2::{wigner_3j, wigner_6j, clebsch_gordan}` and
-  `lie::su2::SignedSqrtRational`; `lie::su2` is no longer public. Use the
-  category traits on `LieGroup::new(GroupId::su(2)?)?`: `f_symbol(j₁, …, j₆)`
-  is `(−1)^{j₁+j₂+j₃+j₄} √((2j₅+1)(2j₆+1)) {j₁ j₂ j₅; j₃ j₄ j₆}`, and
-  `cgc(a, b, c)` gives the Clebsch–Gordan coefficients (axes
-  `[m₁, m₂, m₃, μ]`, `m` ascending), from which
-  `3j(m₁, m₂, m₃) = (−1)^{j₁−j₂−m₃} / √(2j₃+1) · ⟨j₁ m₁; j₂ m₂ | j₃ −m₃⟩`.
-- `CoefficientCacheTier::Wigner3j` (the 3j tier had no consumer left) and
-  `cache::BASE_CACHE_MAX_BYTES` (the sum of the default limits; read
-  `cache_budgets().limit(tier)` per tier).
-- `U1Irrep::UNIT` → `U1.unit()`; `CU1Irrep::VACUUM` → `CU1.unit()`;
-  `CU1Irrep::PSEUDOSCALAR` → `CU1Irrep::new(HalfInt::from_doubled(0), 1)?`;
-  `FermionParityIrrep::new(odd)` → `FermionParityIrrep::{EVEN, ODD}`.
-- `CU1Irrep::twice_charge()` → `charge().doubled()`.
-- `GroupId::psu(n)` → `GroupId::su_quotient(n, n)`.
-- `U1::group_id()` → `GroupId::u(1)`.
-- `Product::into_factors()` → `factors()` (clone what is kept).
-- `Promote::{left, right}` (now a sealed supertrait; `Promote` stays as a
-  bound with its `Output`).
-- `impl From<ProductError<LieError>> for LieError` (a composite group
-  already returns `LieError`).
+- The published crate leaves out repository maintenance files (`.github/`,
+  `AGENTS.md`, `api/`, `scripts/`, `tools/`); sources, data, tests, benches,
+  examples and docs are unchanged.
 
 ### Performance
 
@@ -1667,7 +1686,8 @@ consumers may key caches and persisted data on the crate version. Such a
 change ships as a specification edit, a breaking entry in this file,
 regenerated golden values and a semver-breaking release, in one pull request.
 
-[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.2...HEAD
+[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.13.0...HEAD
+[0.13.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.0...v0.12.1
 [0.12.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.11.0...v0.12.0

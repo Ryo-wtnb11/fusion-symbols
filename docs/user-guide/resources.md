@@ -209,7 +209,7 @@ application can also keep the *generated* values in one SQLite file, so that
 later processes load them instead of generating them again:
 
 ```rust,ignore
-fusion_symbols::cache::enable_disk_cache("/local/scratch/fs-0.12.sqlite", 1 << 30)?;
+fusion_symbols::cache::enable_disk_cache("/local/scratch/fs-0.13.sqlite", 1 << 30)?;
 ```
 
 - **What is stored.** Cartan-engine exact CGC channels (every simple
