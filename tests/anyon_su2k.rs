@@ -5,7 +5,9 @@
 
 use fusion_symbols::{
     anyon::{SU2k, SU2kError, SU2kIrrep},
-    category::{f_unitarity_residual, EnumerationError, FusionCategory},
+    category::{
+        f_unitarity_residual, hexagon_residual, pentagon_residual, EnumerationError, FusionCategory,
+    },
     lie::HalfInt,
 };
 use num_complex::Complex64;
@@ -97,9 +99,10 @@ fn labels3(k: u32) -> impl Iterator<Item = [u32; 3]> {
     (0..(k + 1).pow(3)).map(move |i| [i / (k + 1).pow(2), i / (k + 1) % (k + 1), i % (k + 1)])
 }
 
-/// The error contract at the largest level: F is orthogonal to `1e-14` and
+/// The error contract at the largest level: F is orthogonal to `1e-14`,
 /// agrees with 256-bit evaluations of the Kirillov–Reshetikhin formula (Julia
-/// `BigFloat`) to `1e-14`.
+/// `BigFloat`) to `1e-14`, and pentagon and hexagon residuals stay below
+/// `1e-13`.
 #[test]
 fn level_thirty_meets_the_accuracy_contract() {
     let cat = SU2k::new(30).unwrap();
@@ -118,6 +121,16 @@ fn level_thirty_meets_the_accuracy_contract() {
         let [a, b, c, d] = quad.map(|x| spin(&cat, x));
         let residual = f_unitarity_residual(&cat, &a, &b, &c, &d).unwrap();
         assert!(residual <= 1e-14, "{quad:?}: {residual}");
+    }
+    for _ in 0..40 {
+        let [a, b, c, d] = std::array::from_fn(|_| spin(&cat, rng.random_range(0..=30)));
+        let residual = pentagon_residual(&cat, &a, &b, &c, &d).unwrap();
+        assert!(
+            residual <= 1e-13,
+            "pentagon {a:?} {b:?} {c:?} {d:?}: {residual}"
+        );
+        let residual = hexagon_residual(&cat, &a, &b, &c).unwrap();
+        assert!(residual <= 1e-13, "hexagon {a:?} {b:?} {c:?}: {residual}");
     }
 }
 
@@ -236,7 +249,7 @@ mod anyonwiki {
             s(
                 &|c| ours.dim(&o(c)),
                 &|c| ours.twist(&o(c)).unwrap(),
-                &|a, b, c| ours.nsymbol(&o(a), &o(b), &o(c)).unwrap(),
+                &|a, b, c| ours.nsymbol(&ours.dual(&o(a)), &o(b), &o(c)).unwrap(),
                 a,
                 b,
             )
