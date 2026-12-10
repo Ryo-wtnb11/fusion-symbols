@@ -38,6 +38,7 @@ This page is the contract reference; task-oriented examples are in the
 | `lie::CU1` = O(2) | `CU1Irrep`: `(j, s)` = `(0,0)`, `(0,1)`, or `(j>0,2)` | Base |
 | `finite::ZN` | `ZNIrrep`: charge and runtime nonzero `u32` modulus | Base |
 | `fermion::FermionParity` | `FermionParityIrrep`: even or odd | Base |
+| `anyon::SU2k`, 1 ≤ k ≤ 30 | `SU2kIrrep`: doubled spin `2j ≤ k`, tagged with its level | Base |
 | `table::TableCategory` | Tagged `TableObject`, source index `1..=rank`, unit = 1 | Rank ≤ 4 in base; rank 5–7 with `anyonwiki-unitary` |
 | `product::Product` | Ordered tuples or homogeneous vectors, preserving explicit nesting | Base |
 
@@ -175,7 +176,10 @@ bit-identical across builds and platforms.
 Public exact rationals are `malachite_q::Rational`; there are no arithmetic
 backend conversions. Tables are offline projections of exact AnyonWiki data
 to `Complex64`.
-Closed-form U(1), CU(1), Z_N and parity symbols are `f64`.
+Closed-form U(1), CU(1), Z_N and parity symbols are `f64`. SU(2)_k symbols are
+`Complex64` values evaluated in `f64`, not correctly rounded and not
+bit-identical across platforms; each F entry is within `1e-14` of the exact
+value for every supported level.
 
 Every simple factor uses one exact pipeline: a highest-weight nullspace and an
 intertwiner descent from the Cartan matrix, with the Gelfand–Tsetlin basis for

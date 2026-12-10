@@ -7,6 +7,16 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
+### Added
+
+- `anyon::SU2k`, the quantum-group category SU(2)_k for `1 ≤ k ≤ 30` in
+  closed form (`SU2k::new`, `irrep_spin`, objects `SU2kIrrep`, errors
+  `SU2kError`): truncated fusion, `d_j = [2j+1]`, real orthogonal F from the
+  Kirillov–Reshetikhin q-6j symbol in TensorKitSectors' SU(2) gauge, and
+  `q = e^{+2πi/(k+2)}` braiding. Values are `Complex64`, evaluated in `f64`
+  (each F entry within `1e-14` of the exact value); the conventions are in
+  `docs/references_categories.md`.
+
 ## [0.13.0] - 2026-12-01
 
 Coefficient values change: F, R, A and B of every Lie category and of

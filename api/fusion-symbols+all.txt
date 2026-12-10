@@ -1,4 +1,117 @@
 pub mod fusion_symbols
+pub mod fusion_symbols::anyon
+#[non_exhaustive] pub enum fusion_symbols::anyon::SU2kError
+pub fusion_symbols::anyon::SU2kError::LevelOutOfRange
+pub fusion_symbols::anyon::SU2kError::LevelOutOfRange::level: u32
+pub fusion_symbols::anyon::SU2kError::SpinAboveLevel
+pub fusion_symbols::anyon::SU2kError::SpinAboveLevel::level: u32
+pub fusion_symbols::anyon::SU2kError::SpinAboveLevel::spin: fusion_symbols::lie::HalfInt
+impl core::clone::Clone for fusion_symbols::anyon::SU2kError
+pub fn fusion_symbols::anyon::SU2kError::clone(&self) -> fusion_symbols::anyon::SU2kError
+impl core::clone::TrivialClone for fusion_symbols::anyon::SU2kError
+impl core::cmp::Eq for fusion_symbols::anyon::SU2kError
+pub fn fusion_symbols::anyon::SU2kError::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for fusion_symbols::anyon::SU2kError
+pub fn fusion_symbols::anyon::SU2kError::eq(&self, &fusion_symbols::anyon::SU2kError) -> bool
+impl core::error::Error for fusion_symbols::anyon::SU2kError
+impl core::fmt::Debug for fusion_symbols::anyon::SU2kError
+pub fn fusion_symbols::anyon::SU2kError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::anyon::SU2kError
+pub fn fusion_symbols::anyon::SU2kError::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::marker::Copy for fusion_symbols::anyon::SU2kError
+impl core::marker::StructuralPartialEq for fusion_symbols::anyon::SU2kError
+pub struct fusion_symbols::anyon::SU2k
+impl fusion_symbols::anyon::SU2k
+pub fn fusion_symbols::anyon::SU2k::irrep_spin(&self, fusion_symbols::lie::HalfInt) -> core::result::Result<fusion_symbols::anyon::SU2kIrrep, fusion_symbols::anyon::SU2kError>
+pub const fn fusion_symbols::anyon::SU2k::level(&self) -> u32
+pub fn fusion_symbols::anyon::SU2k::new(u32) -> core::result::Result<Self, fusion_symbols::anyon::SU2kError>
+impl core::clone::Clone for fusion_symbols::anyon::SU2k
+pub fn fusion_symbols::anyon::SU2k::clone(&self) -> fusion_symbols::anyon::SU2k
+impl core::clone::TrivialClone for fusion_symbols::anyon::SU2k
+impl core::cmp::Eq for fusion_symbols::anyon::SU2k
+pub fn fusion_symbols::anyon::SU2k::assert_fields_are_eq(&self)
+impl core::cmp::PartialEq for fusion_symbols::anyon::SU2k
+pub fn fusion_symbols::anyon::SU2k::eq(&self, &fusion_symbols::anyon::SU2k) -> bool
+impl core::fmt::Debug for fusion_symbols::anyon::SU2k
+pub fn fusion_symbols::anyon::SU2k::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for fusion_symbols::anyon::SU2k
+pub fn fusion_symbols::anyon::SU2k::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for fusion_symbols::anyon::SU2k
+impl core::marker::StructuralPartialEq for fusion_symbols::anyon::SU2k
+impl fusion_symbols::category::FusionCategory for fusion_symbols::anyon::SU2k
+pub type fusion_symbols::anyon::SU2k::Error = never
+pub type fusion_symbols::anyon::SU2k::FSymbol = num_complex::Complex<f64>
+pub type fusion_symbols::anyon::SU2k::Fusion<'a> = fusion_symbols::anyon::SU2kFusion
+pub type fusion_symbols::anyon::SU2k::Object = fusion_symbols::anyon::SU2kIrrep
+pub type fusion_symbols::anyon::SU2k::RSymbol = num_complex::Complex<f64>
+pub type fusion_symbols::anyon::SU2k::Scalar = num_complex::Complex<f64>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_counted_object_at(&self, u64, &fusion_symbols::category::sealed::ExactCount, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Object, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_exact_dim(&self, &Self::Object, &mut fusion_symbols::category::sealed::DimAcc, fusion_symbols::category::sealed::Validated) -> bool
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_exact_object_count(&self, fusion_symbols::category::sealed::Validated) -> core::result::Result<fusion_symbols::category::sealed::ExactCount, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_exact_symbol(&self, fusion_symbols::category::sealed::ExactOp<'_, '_, Self::Object>, fusion_symbols::category::sealed::Validated) -> core::result::Result<fusion_symbols::category::sealed::ExactAnswer, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_float_blocks(&self, fusion_symbols::category::sealed::Query<'_, Self::Object>, &mut fusion_symbols::category::sealed::LegRows, &mut fusion_symbols::category::sealed::FloatSink, fusion_symbols::category::sealed::Validated) -> core::result::Result<(), Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_float_legs(&self, fusion_symbols::category::sealed::Query<'_, Self::Object>, &mut fusion_symbols::category::sealed::LegRows, fusion_symbols::category::sealed::Validated) -> [core::result::Result<u32, Self::Error>; 4]
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_label_nsymbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, fusion_symbols::category::sealed::Validated) -> core::option::Option<u32>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_max_multiplicity<'a>(&'a self, &Self::Fusion, fusion_symbols::category::sealed::Validated) -> core::option::Option<u32>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_dual(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> Self::Object
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_frobenius_schur_indicator(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> Self::Scalar
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_frobenius_schur_phase(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Scalar, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_fusion<'a>(&'a self, &Self::Object, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Fusion, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_nsymbol(&self, &Self::Object, &Self::Object, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<u32, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_object_index(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<fusion_symbols::category::sealed::Ranked, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_twist(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Scalar, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::a_symbol(&self, &Self::Object, &Self::Object, &Self::Object) -> core::result::Result<fusion_symbols::category::RBlock<Self::Scalar>, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::b_symbol(&self, &Self::Object, &Self::Object, &Self::Object) -> core::result::Result<fusion_symbols::category::RBlock<Self::Scalar>, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::braiding_style(&self) -> fusion_symbols::category::BraidingStyle
+pub fn fusion_symbols::anyon::SU2k::contains(&self, &fusion_symbols::anyon::SU2kIrrep) -> bool
+pub fn fusion_symbols::anyon::SU2k::dim(&self, &fusion_symbols::anyon::SU2kIrrep) -> f64
+pub fn fusion_symbols::anyon::SU2k::dual(&self, &fusion_symbols::anyon::SU2kIrrep) -> fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2k::f_symbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::frobenius_schur_indicator(&self, &fusion_symbols::anyon::SU2kIrrep) -> num_complex::Complex64
+pub fn fusion_symbols::anyon::SU2k::frobenius_schur_phase(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::fusion(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<fusion_symbols::anyon::SU2kFusion, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::fusion_style(&self) -> fusion_symbols::category::FusionStyle
+pub fn fusion_symbols::anyon::SU2k::has_canonical_unit(&self) -> bool
+pub fn fusion_symbols::anyon::SU2k::has_trivial_associator_gauge(&self) -> bool
+pub fn fusion_symbols::anyon::SU2k::inv_dim(&self, &Self::Object) -> f64
+pub fn fusion_symbols::anyon::SU2k::inv_sqrt_dim(&self, &Self::Object) -> f64
+pub fn fusion_symbols::anyon::SU2k::nsymbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<u32, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::object_at(&self, u64) -> core::result::Result<fusion_symbols::anyon::SU2kIrrep, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::object_count(&self) -> core::result::Result<core::option::Option<u64>, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::object_index(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<u64, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::r_symbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::sqrt_dim(&self, &Self::Object) -> f64
+pub fn fusion_symbols::anyon::SU2k::twist(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::unit(&self) -> fusion_symbols::anyon::SU2kIrrep
+pub struct fusion_symbols::anyon::SU2kFusion
+impl core::clone::Clone for fusion_symbols::anyon::SU2kFusion
+pub fn fusion_symbols::anyon::SU2kFusion::clone(&self) -> fusion_symbols::anyon::SU2kFusion
+impl core::fmt::Debug for fusion_symbols::anyon::SU2kFusion
+pub fn fusion_symbols::anyon::SU2kFusion::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::iter::traits::iterator::Iterator for fusion_symbols::anyon::SU2kFusion
+pub type fusion_symbols::anyon::SU2kFusion::Item = (fusion_symbols::anyon::SU2kIrrep, u32)
+pub fn fusion_symbols::anyon::SU2kFusion::next(&mut self) -> core::option::Option<(fusion_symbols::anyon::SU2kIrrep, u32)>
+pub struct fusion_symbols::anyon::SU2kIrrep
+impl fusion_symbols::anyon::SU2kIrrep
+pub const fn fusion_symbols::anyon::SU2kIrrep::level(self) -> u32
+pub const fn fusion_symbols::anyon::SU2kIrrep::spin(self) -> fusion_symbols::lie::HalfInt
+impl core::clone::Clone for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::clone(&self) -> fusion_symbols::anyon::SU2kIrrep
+impl core::clone::TrivialClone for fusion_symbols::anyon::SU2kIrrep
+impl core::cmp::Eq for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::assert_fields_are_eq(&self)
+impl core::cmp::Ord for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::cmp(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::cmp::Ordering
+impl core::cmp::PartialEq for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::eq(&self, &fusion_symbols::anyon::SU2kIrrep) -> bool
+impl core::cmp::PartialOrd for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::partial_cmp(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::option::Option<core::cmp::Ordering>
+impl core::fmt::Debug for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::hash::Hash for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::hash<__H: core::hash::Hasher>(&self, &mut __H)
+impl core::marker::Copy for fusion_symbols::anyon::SU2kIrrep
+impl core::marker::StructuralPartialEq for fusion_symbols::anyon::SU2kIrrep
 pub mod fusion_symbols::cache
 #[non_exhaustive] pub enum fusion_symbols::cache::CacheBudgetError
 pub fusion_symbols::cache::CacheBudgetError::AggregateOverflow
@@ -279,6 +392,51 @@ pub fn fusion_symbols::category::FusionCategory::r_symbol(&self, &Self::Object, 
 pub fn fusion_symbols::category::FusionCategory::sqrt_dim(&self, &Self::Object) -> f64
 pub fn fusion_symbols::category::FusionCategory::twist(&self, &Self::Object) -> core::result::Result<Self::Scalar, Self::Error>
 pub fn fusion_symbols::category::FusionCategory::unit(&self) -> Self::Object
+impl fusion_symbols::category::FusionCategory for fusion_symbols::anyon::SU2k
+pub type fusion_symbols::anyon::SU2k::Error = never
+pub type fusion_symbols::anyon::SU2k::FSymbol = num_complex::Complex<f64>
+pub type fusion_symbols::anyon::SU2k::Fusion<'a> = fusion_symbols::anyon::SU2kFusion
+pub type fusion_symbols::anyon::SU2k::Object = fusion_symbols::anyon::SU2kIrrep
+pub type fusion_symbols::anyon::SU2k::RSymbol = num_complex::Complex<f64>
+pub type fusion_symbols::anyon::SU2k::Scalar = num_complex::Complex<f64>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_counted_object_at(&self, u64, &fusion_symbols::category::sealed::ExactCount, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Object, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_exact_dim(&self, &Self::Object, &mut fusion_symbols::category::sealed::DimAcc, fusion_symbols::category::sealed::Validated) -> bool
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_exact_object_count(&self, fusion_symbols::category::sealed::Validated) -> core::result::Result<fusion_symbols::category::sealed::ExactCount, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_exact_symbol(&self, fusion_symbols::category::sealed::ExactOp<'_, '_, Self::Object>, fusion_symbols::category::sealed::Validated) -> core::result::Result<fusion_symbols::category::sealed::ExactAnswer, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_float_blocks(&self, fusion_symbols::category::sealed::Query<'_, Self::Object>, &mut fusion_symbols::category::sealed::LegRows, &mut fusion_symbols::category::sealed::FloatSink, fusion_symbols::category::sealed::Validated) -> core::result::Result<(), Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_float_legs(&self, fusion_symbols::category::sealed::Query<'_, Self::Object>, &mut fusion_symbols::category::sealed::LegRows, fusion_symbols::category::sealed::Validated) -> [core::result::Result<u32, Self::Error>; 4]
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_label_nsymbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, fusion_symbols::category::sealed::Validated) -> core::option::Option<u32>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_max_multiplicity<'a>(&'a self, &Self::Fusion, fusion_symbols::category::sealed::Validated) -> core::option::Option<u32>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_dual(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> Self::Object
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_frobenius_schur_indicator(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> Self::Scalar
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_frobenius_schur_phase(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Scalar, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_fusion<'a>(&'a self, &Self::Object, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Fusion, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_nsymbol(&self, &Self::Object, &Self::Object, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<u32, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_object_index(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<fusion_symbols::category::sealed::Ranked, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::__fusion_symbols_validated_twist(&self, &Self::Object, fusion_symbols::category::sealed::Validated) -> core::result::Result<Self::Scalar, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::a_symbol(&self, &Self::Object, &Self::Object, &Self::Object) -> core::result::Result<fusion_symbols::category::RBlock<Self::Scalar>, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::b_symbol(&self, &Self::Object, &Self::Object, &Self::Object) -> core::result::Result<fusion_symbols::category::RBlock<Self::Scalar>, Self::Error>
+pub fn fusion_symbols::anyon::SU2k::braiding_style(&self) -> fusion_symbols::category::BraidingStyle
+pub fn fusion_symbols::anyon::SU2k::contains(&self, &fusion_symbols::anyon::SU2kIrrep) -> bool
+pub fn fusion_symbols::anyon::SU2k::dim(&self, &fusion_symbols::anyon::SU2kIrrep) -> f64
+pub fn fusion_symbols::anyon::SU2k::dual(&self, &fusion_symbols::anyon::SU2kIrrep) -> fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2k::f_symbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::frobenius_schur_indicator(&self, &fusion_symbols::anyon::SU2kIrrep) -> num_complex::Complex64
+pub fn fusion_symbols::anyon::SU2k::frobenius_schur_phase(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::fusion(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<fusion_symbols::anyon::SU2kFusion, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::fusion_style(&self) -> fusion_symbols::category::FusionStyle
+pub fn fusion_symbols::anyon::SU2k::has_canonical_unit(&self) -> bool
+pub fn fusion_symbols::anyon::SU2k::has_trivial_associator_gauge(&self) -> bool
+pub fn fusion_symbols::anyon::SU2k::inv_dim(&self, &Self::Object) -> f64
+pub fn fusion_symbols::anyon::SU2k::inv_sqrt_dim(&self, &Self::Object) -> f64
+pub fn fusion_symbols::anyon::SU2k::nsymbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<u32, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::object_at(&self, u64) -> core::result::Result<fusion_symbols::anyon::SU2kIrrep, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::object_count(&self) -> core::result::Result<core::option::Option<u64>, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::object_index(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<u64, fusion_symbols::category::EnumerationError>
+pub fn fusion_symbols::anyon::SU2k::r_symbol(&self, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::sqrt_dim(&self, &Self::Object) -> f64
+pub fn fusion_symbols::anyon::SU2k::twist(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::result::Result<num_complex::Complex64, core::convert::Infallible>
+pub fn fusion_symbols::anyon::SU2k::unit(&self) -> fusion_symbols::anyon::SU2kIrrep
 impl fusion_symbols::category::FusionCategory for fusion_symbols::fermion::FermionParity
 pub type fusion_symbols::fermion::FermionParity::Error = never
 pub type fusion_symbols::fermion::FermionParity::FSymbol = f64

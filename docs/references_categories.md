@@ -1,4 +1,4 @@
-# Provenance: closed-form `lie`, `finite`, `fermion` and `table` categories
+# Provenance: closed-form `lie`, `finite`, `fermion`, `anyon` and `table` categories
 
 ## Abelian groups and fermion parity (`lie`, `finite` and `fermion` modules)
 
@@ -42,6 +42,26 @@ The `lie::CU1` category implements `FusionCategory` with real scalar symbols,
 simple fusion and bosonic braiding. Labels retain their validated constructors;
 only fusion may fail on label overflow. The constructor still reports
 `CU1Error::InvalidLabel`.
+
+## SU(2)_k (`anyon` module)
+
+TensorKitSectors (0.3.12) has no SU(2)_k sector, so the reference is the
+literature formula, written here as the normative convention. Labels are
+doubled spins `a = 2j ∈ 0..=k`, `1 ≤ k ≤ 30`; `[n] = sin(nπ/(k+2)) / sin(π/(k+2))`,
+`[n]! = [1]⋯[n]`, `h_a = a(a+2) / (4(k+2))`.
+
+| Field | Value |
+| --- | --- |
+| Fusion | `N^c_{ab} = 1` iff `a + b + c` even, `\|a − b\| ≤ c ≤ a + b` and `a + b + c ≤ 2k`; `Simple` for every `k`; every object self-dual |
+| Enumeration | spins ascending; the index of spin `j` is `2j` |
+| Dimension | `d_a = [a+1]` |
+| Frobenius–Schur | `κ_a = (−1)^a`, equal to `sign F^{aaa}_a[0,0]` |
+| F | `F^{abc}_d[e,f] = (−1)^{(a+b+c+d)/2} √([e+1][f+1]) {a b e; c d f}_q`, the Kirillov–Reshetikhin q-6j symbol `Δ(a,b,e)Δ(a,d,f)Δ(c,b,f)Δ(c,d,e) Σ_z (−1)^z [z+1]! / (Π_t [z−α_t]! Π_s [β_s−z]!)` with `Δ(x,y,z) = √([(x+y−z)/2]! [(x−y+z)/2]! [(−x+y+z)/2]! / [(x+y+z)/2+1]!)`, `α_t` the four triangle sums and `β_s = (a+b+c+d)/2, (a+c+e+f)/2, (b+d+e+f)/2`, each halved. Real orthogonal; as `k → ∞` it is TensorKitSectors' `SU2Irrep` `Fsymbol` (`sqrtdim · sqrtdim · racahW`), the gauge of `lie`'s SU(2) |
+| R | `R^{ab}_c = (−1)^{(a+b−c)/2} e^{iπ(h_c − h_a − h_b)}`, that is `q = e^{+2πi/(k+2)}`; symmetric in `a ↔ b` |
+| Twist | `θ_a = e^{2πi h_a}`, equal to TensorKitSectors `twist_from_Rsymbol`; `BraidingStyle::Anyonic` |
+| Evaluation | `f64`, not correctly rounded: `[n]` through `[n] = [k+2−n]`; q-6j terms containing `[k+2] = 0` are exact zeros; F with an external unit leg is exactly `1`; phases reduced as integers modulo a full turn, quarter turns exact. Each F entry is within `1e-14` of the exact value for every `k ≤ 30` (checked against 256-bit evaluations); values may differ across platforms within their `sin`/`cos`/`sqrt` accuracy, so no bit-identity goldens exist |
+| Sources | A. N. Kirillov and N. Yu. Reshetikhin, *Representations of the algebra U_q(sl(2)), q-orthogonal polynomials and invariants of links* (1989); P. Bonderson, PhD thesis, Caltech (2007), §5.4 |
+| Independent checks | `tests/anyon_su2k.rs`: hand values at `k = 1, 2`, Verlinde fusion, and agreement with the AnyonWiki SU(2)_k entries (`k ≤ 6`, uuids in the test) up to relabelling and gauge (N, d, θ, S, κ, `\|F\|`, `R^{aa}_c`, monodromy); `tests/category_conformance.rs::su2k_identities` for pentagon and hexagons |
 
 ## Pinned tables (`table` module)
 

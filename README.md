@@ -34,6 +34,7 @@ byte-bounded and application-owned; tables keep AnyonWiki's gauge. See
 | U(1), tori Tᵗ, U(N), semisimple × torus products and quotients | `lie::LieGroup` | base when every simple factor is rank one or D₂ (such as U(2)); otherwise `lie-generated` |
 | U(1) with `Copy` labels; CU(1) = O(2) | `lie::U1`, `lie::CU1` | base |
 | Z_N, fermion parity | `finite::ZN`, `fermion::FermionParity` | base |
+| SU(2)_k anyons in closed form, 1 ≤ k ≤ 30 (`f64` evaluation) | `anyon::SU2k` | base |
 | Unitary multiplicity-free AnyonWiki categories (Fibonacci, Ising, …) | `table::TableCategory` | rank ≤ 4 (74) base; rank 5–7 (303 more) with `anyonwiki-unitary` |
 | Deligne products of any of the above | `product::Product` | base |
 

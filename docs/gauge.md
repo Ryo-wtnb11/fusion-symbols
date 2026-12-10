@@ -10,6 +10,7 @@ of every coefficient. The rules live in one place each:
 | SU(2) closed forms: 3j, 6j, single CGC, F, R, Frobenius–Schur | §1 below |
 | Semisimple products, tori and central quotients | §2 below |
 | U(1), Z_N, parity, fermion parity, CU(1) closed forms | [category conventions](references_categories.md) |
+| SU(2)_k closed forms (`anyon`) | [category conventions](references_categories.md#su2_k-anyon-module) |
 | AnyonWiki tables | [category conventions](references_categories.md#pinned-tables-table-module) |
 
 ## Status: FROZEN NORMATIVE SPECIFICATION

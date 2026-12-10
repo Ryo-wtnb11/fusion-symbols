@@ -35,6 +35,7 @@ another type is named.
 | Read a symbol block | `SymbolBlock::{dims, get, as_slice}` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.SymbolBlock.html) |
 | Clebsch–Gordan coefficients | `GroupRepresentations::cgc`, read with `CgcBlock::{dims, get, to_dense}` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.GroupRepresentations.html#tymethod.cgc) |
 | U(1), Z_N, fermion parity, CU(1) | `U1` + `U1Irrep::new`, `ZN::new` + `ZNIrrep::new`, `FermionParity`, `CU1` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/lie/struct.U1.html) |
+| SU(2)_k anyons | `SU2k::new(k)`, `irrep_spin`, `object_at` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/anyon/struct.SU2k.html) |
 | Fibonacci, Ising or another anyon table | `TableCategory::{fibonacci, ising, by_uuid}`, `object_at` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/table/struct.TableCategory.html) |
 | Several symmetries at once | `Product::new((a, b))`, `Product::new(vec![…])` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/product/struct.Product.html#method.new) |
 | Test an object before use (no panic) | `contains(a)` | [docs](https://docs.rs/fusion-symbols/latest/fusion_symbols/category/trait.FusionCategory.html#method.contains) |
@@ -56,6 +57,7 @@ Categories that are representation categories of groups also implement
 | CU(1) = O(2) | `lie::CU1` | `CU1Irrep` |
 | Z_N | `finite::ZN` | `ZNIrrep` |
 | Fermion parity | `fermion::FermionParity` | `FermionParityIrrep` |
+| SU(2)_k at any level `1 ≤ k ≤ 30`, in TensorKitSectors' SU(2) gauge | `anyon::SU2k` | `SU2kIrrep` |
 | Fibonacci, Ising, or another unitary multiplicity-free category of rank ≤ 7 | `table::TableCategory` | `TableObject` |
 | Several symmetries at once | `product::Product` | tuples or vectors of factor objects |
 

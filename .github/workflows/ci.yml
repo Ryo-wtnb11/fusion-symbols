@@ -98,6 +98,7 @@ jobs:
           cargo test --release --all-features --test integration --
           --ignored --exact
           bcd_fr::d3_adjoint_om2_hexagon_closes
+          category_conformance::su2k_identities_high_level
           bcd_fr::c2_35_multiplicity_three_f_unitarity_closes
           bcd_fr::sp4_81x81_every_channel
           lie_exceptional::g2::gates_through_a_multiplicity_two_vertex
