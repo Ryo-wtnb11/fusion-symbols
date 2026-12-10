@@ -3,6 +3,7 @@
 mod common;
 
 mod ab_symbols;
+mod anyon_su2k;
 mod bcd_fr;
 mod bit_identity;
 mod category_conformance;

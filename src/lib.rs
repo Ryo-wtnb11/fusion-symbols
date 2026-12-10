@@ -7,7 +7,8 @@
 //! central quotients;
 //! closed-form [`lie::U1`] and CU(1) = O(2) ([`lie::CU1`]); cyclic groups
 //! [`finite::ZN`]; fermion parity
-//! [`fermion::FermionParity`]; tabulated unitary multiplicity-free categories
+//! [`fermion::FermionParity`]; the closed-form anyon category SU(2)_k
+//! ([`anyon::SU2k`]); tabulated unitary multiplicity-free categories
 //! ([`table`]); and ordered Deligne products of all of these ([`mod@product`]).
 //!
 //! Not provided: disconnected groups other than CU(1), and finite
@@ -65,6 +66,7 @@
 //! | Any supported Lie group as a category | [`lie::LieGroup`], objects [`lie::LieIrrep`] |
 //! | U(1) with `Copy` labels; CU(1) = O(2) | [`lie::U1`], [`lie::CU1`] |
 //! | Z_N; fermion parity | [`finite::ZN`]; [`fermion::FermionParity`] |
+//! | SU(2)_k anyons in closed form, `1 ≤ k ≤ 30` | [`anyon::SU2k`] |
 //! | Fibonacci, Ising and other AnyonWiki categories | [`table::TableCategory`] |
 //! | Deligne products, tuples or runtime-length vectors | [`mod@product`] |
 //! | Cache budgets, statistics, trimming | [`cache`] |
@@ -103,9 +105,12 @@
 //! are exact until one rounding to `f64`, as are products of such factors,
 //! so they are bit-identical across builds; generation-time
 //! gates return typed errors on failure and never alter a value. Closed-form
-//! families use `f64`; [`table`] uses [`num_complex::Complex64`]. Index order
+//! families use `f64`; [`table`] uses [`num_complex::Complex64`].
+//! [`anyon::SU2k`] uses `Complex64` values evaluated in `f64` and not correctly
+//! rounded, within its documented accuracy. Index order
 //! follows TensorKitSectors.jl (`F^{abc}_d[e, f]` with `e ∈ a ⊗ b`,
-//! `f ∈ b ⊗ c`; `R^{ab}_c`). Closed forms use TensorKitSectors' gauge;
+//! `f ∈ b ⊗ c`; `R^{ab}_c`). Closed forms use TensorKitSectors' gauge (SU(2)_k
+//! its q-deformation);
 //! [`table`] keeps AnyonWiki's; generated Lie coefficients follow the frozen
 //! gauge specifications. A value change is a breaking release, announced in
 //! the CHANGELOG.
@@ -262,6 +267,7 @@ mod frcore;
 
 // Module docs are the files' inner `//!` docs: an outer `///` here would make
 // rustdoc resolve their intra-doc links in the crate-root scope.
+pub mod anyon;
 pub mod category;
 pub mod fermion;
 pub mod finite;

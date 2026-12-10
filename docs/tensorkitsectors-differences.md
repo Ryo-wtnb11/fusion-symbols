@@ -17,6 +17,7 @@ API and convention differences, not a claim of complete feature parity.
 | Scalars | One associated `Scalar` (`f64` or `Complex64`), rather than separate fusion/braiding scalar types; abelian/parity symbols use `f64` rather than TKS `Int` |
 | CU(1) forbidden R | `+0.0`, including cases where TKS computes `-0.0`; uniform exact-zero convention |
 | Tables | AnyonWiki source gauge retained verbatim; only unitary entries with compatible pivotal dimensions are shipped |
+| SU(2)_k | TKS has no SU(2)_k sector; `anyon::SU2k` is SU(2)'s gauge q-deformed with `q = e^{+2πi/(k+2)}`, F real but typed `Complex64` (TKS 0.17 would type it by a separate `fusionscalartype`); levels above 30 are refused; no `TimeReversed` mirror |
 | Fibonacci | Same gauge and braiding as TKS; exact-source rounding can differ from TKS floating arithmetic by a few ulp |
 | Ising | TKS `(I,σ,ψ)` maps to source `(1,3,2)`, with vertex gauge `u^{σσ}_ψ = −1` (R identical, six F signs differ) |
 | Resource control | Bounded coefficient caches and explicit application-owned policy |

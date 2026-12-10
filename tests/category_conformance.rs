@@ -4,6 +4,7 @@
 //! Fusion outcomes are enumerated by the category, including intermediate
 //! U(1) charges outside the finite input sample. Shape is determined by N.
 use fusion_symbols::{
+    anyon::SU2k,
     category::{BraidingStyle, FusionCategory, FusionStyle, Promote, Scalar, SymbolBlock},
     fermion::{FermionParity, FermionParityIrrep},
     finite::{ZNIrrep, ZN},
@@ -175,6 +176,31 @@ fn category_identities() {
         FermionParity,
         vec![FermionParityIrrep::EVEN, FermionParityIrrep::ODD],
     );
+}
+
+fn su2k_conformance(levels: std::ops::RangeInclusive<u32>) {
+    for k in levels {
+        let cat = SU2k::new(k).unwrap();
+        assert_eq!(cat.fusion_style(), FusionStyle::Simple);
+        assert_eq!(cat.braiding_style(), BraidingStyle::Anyonic);
+        let labels = (0..=u64::from(k))
+            .map(|i| cat.object_at(i).unwrap())
+            .collect();
+        conformance(cat, labels);
+    }
+}
+
+/// Pentagon, both hexagons, F-unitarity, Frobenius–Schur phase from F and
+/// twist from R over every object of SU(2)_k.
+#[test]
+fn su2k_identities() {
+    su2k_conformance(1..=6);
+}
+
+#[test]
+#[ignore = "rank 8-11 SU(2)_k over every object, seconds in release; CI release_checks"]
+fn su2k_identities_high_level() {
+    su2k_conformance(7..=10);
 }
 
 #[test]

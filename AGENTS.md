@@ -3,7 +3,8 @@
 The repository and its single crate are `fusion-symbols` (formerly `racah`;
 lib `fusion_symbols`). The public modules follow the mathematical classification:
 `category` (shared contract), `lie` (positive-dimensional compact Lie groups,
-including U(1) and CU(1)), `finite` (finite groups, currently Z_N), `fermion`, `table`,
+including U(1) and CU(1)), `finite` (finite groups, currently Z_N), `fermion`,
+`anyon` (closed-form anyon categories, currently SU(2)_k), `table`,
 `product` (ordered Deligne products), and `cache` (resource controls).
 The rules below apply to every family; the `lie-generated` rules concern the
 Lie-group generation path.
