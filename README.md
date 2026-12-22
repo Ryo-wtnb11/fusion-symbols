@@ -13,9 +13,10 @@ labels, fusion multiplicities N, dimensions, duals, Frobenius–Schur data,
 F/R/A/B symbols and Clebsch–Gordan coefficients (CGC). It is a standalone
 mathematical provider; consumers own tensors and tensor operations.
 
-Spin labels use `lie::HalfInt::new(num, den)` (denominator 1 or 2), or
-`HalfInt::from_doubled(n)` for a doubled label. CU(1) labels take that
-`HalfInt` through `CU1Irrep::new(j, s)`; see the [label guide](docs/user-guide/labels.md).
+Spin labels are written `lie::spin(1) / 2` for spin 1/2 and `spin(1)` for
+spin 1; both are a `lie::HalfInt`. Run-time values go through the fallible
+`HalfInt::new(num, den)`. CU(1) labels take that `HalfInt` through
+`CU1Irrep::new(j, s)`; see the [label guide](docs/user-guide/labels.md).
 
 Intentional differences from TensorKitSectors: categories are runtime values
 with validated labels rather than types; higher-rank Lie coefficients are

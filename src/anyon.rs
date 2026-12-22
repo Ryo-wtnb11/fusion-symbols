@@ -41,10 +41,10 @@
 //! # Examples
 //!
 //! ```
-//! use fusion_symbols::{anyon::SU2k, category::{FusionCategory, SymbolBlock}, lie::HalfInt};
+//! use fusion_symbols::{anyon::SU2k, category::{FusionCategory, SymbolBlock}, lie::spin};
 //!
 //! let su2_3 = SU2k::new(3)?;
-//! let one = su2_3.irrep_spin(HalfInt::new(1, 1)?)?;
+//! let one = su2_3.irrep_spin(spin(1))?;
 //! // 1 ⊗ 1 = 0 ⊕ 1 at level 3 (spin 2 is truncated away)
 //! assert_eq!(su2_3.fusion(&one, &one)?.count(), 2);
 //! let golden = (1.0 + 5f64.sqrt()) / 2.0;
@@ -133,10 +133,10 @@ impl SU2kIrrep {
 /// # Examples
 ///
 /// ```
-/// use fusion_symbols::{anyon::{SU2k, SU2kError}, category::FusionCategory, lie::HalfInt};
+/// use fusion_symbols::{anyon::{SU2k, SU2kError}, category::FusionCategory, lie::spin};
 ///
 /// let semion = SU2k::new(1)?;
-/// let s = semion.irrep_spin(HalfInt::new(1, 2)?)?;
+/// let s = semion.irrep_spin(spin(1) / 2)?;
 /// assert_eq!(semion.twist(&s)?.im, 1.0); // θ = i
 /// assert!(matches!(SU2k::new(31), Err(SU2kError::LevelOutOfRange { level: 31 })));
 /// # Ok::<(), Box<dyn std::error::Error>>(())

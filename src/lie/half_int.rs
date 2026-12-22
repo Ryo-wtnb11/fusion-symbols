@@ -52,6 +52,50 @@ impl HalfInt {
     }
 }
 
+/// Spin `j` as a [`HalfInt`]; divide by `2` for a half-integer spin.
+///
+/// This is the spelling for labels written in source code. Run-time data
+/// goes through the fallible [`HalfInt::new`].
+///
+/// ```
+/// use fusion_symbols::lie::{spin, GroupId, LieGroup};
+///
+/// let su2 = LieGroup::new(GroupId::su(2)?)?;
+/// let half = su2.irrep_spin(spin(1) / 2)?;
+/// assert_eq!(half.spin(), Some(spin(1) / 2));
+/// assert_eq!(su2.irrep_spin(spin(1))?, su2.irrep(&[2])?); // Dynkin label 2j
+/// # Ok::<(), Box<dyn std::error::Error>>(())
+/// ```
+///
+/// # Panics
+///
+/// When `2 * j` exceeds `u32::MAX`, like integer overflow in arithmetic.
+pub const fn spin(j: u32) -> HalfInt {
+    match HalfInt::new(j, 1) {
+        Ok(h) => h,
+        Err(_) => panic!("spin(j): 2j exceeds u32::MAX"),
+    }
+}
+
+/// Exact division: `spin(3) / 2` is 3/2 and `spin(2) / 4` is 1/2.
+///
+/// # Panics
+///
+/// When the divisor is zero or the quotient is not a half-integer (such as
+/// `spin(1) / 3`), like `1 / 0` in integer arithmetic. Use [`HalfInt::new`]
+/// for values that are not literals.
+impl std::ops::Div<u32> for HalfInt {
+    type Output = HalfInt;
+
+    fn div(self, den: u32) -> HalfInt {
+        assert!(
+            den != 0 && self.0.is_multiple_of(den),
+            "HalfInt division: quotient is not a half-integer"
+        );
+        Self(self.0 / den)
+    }
+}
+
 impl std::fmt::Display for HalfInt {
     fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
         if self.0.is_multiple_of(2) {

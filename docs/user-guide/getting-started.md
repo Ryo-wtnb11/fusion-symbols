@@ -33,13 +33,13 @@ their highest weight ([Dynkin labels](labels.md) explains them). SU(2) also
 takes a spin, and groups with a torus, such as U(N), take integer charges.
 
 ```rust
-use fusion_symbols::lie::{GroupId, HalfInt, LieGroup};
+use fusion_symbols::lie::{GroupId, spin, LieGroup};
 
 let su2 = LieGroup::new(GroupId::su(2)?)?;
-let half = su2.irrep_spin(HalfInt::new(1, 2)?)?; // spin 1/2
+let half = su2.irrep_spin(spin(1) / 2)?; // spin 1/2
 let one = su2.irrep(&[2])?; // spin 1: the Dynkin label is 2j
-assert_eq!(half.spin(), Some(HalfInt::new(1, 2)?));
-assert_eq!(one.spin(), Some(HalfInt::new(1, 1)?));
+assert_eq!(half.spin(), Some(spin(1) / 2));
+assert_eq!(one.spin(), Some(spin(1)));
 
 let su3 = LieGroup::new(GroupId::su(3)?)?;
 let eight = su3.irrep(&[1, 1])?; // the adjoint
@@ -60,12 +60,12 @@ costs one decomposition lookup per generated simple factor (one lookup for a
 simple Lie pair), with no per-channel N lookup.
 
 ```rust
-use fusion_symbols::{category::FusionCategory, lie::{GroupId, HalfInt, LieGroup}};
+use fusion_symbols::{category::FusionCategory, lie::{GroupId, LieGroup, spin}};
 
 let su2 = LieGroup::new(GroupId::su(2)?)?;
-let one = su2.irrep_spin(HalfInt::new(1, 1)?)?;
+let one = su2.irrep_spin(spin(1))?;
 let spins: Vec<_> = su2.fusion(&one, &one)?.map(|(c, _)| c.spin()).collect();
-let expected = [0, 2, 4].map(|dj| Some(HalfInt::from_doubled(dj)));
+let expected = [spin(0), spin(1), spin(2)].map(Some);
 assert_eq!(spins, expected); // 1 ⊗ 1 = 0 ⊕ 1 ⊕ 2
 
 let su3 = LieGroup::new(GroupId::su(3)?)?;
@@ -89,7 +89,7 @@ Ok::<(), Box<dyn std::error::Error>>(())
 irreps that are not self-dual.
 
 ```rust
-use fusion_symbols::{category::FusionCategory, lie::{GroupId, HalfInt, LieGroup}};
+use fusion_symbols::{category::FusionCategory, lie::{GroupId, spin, LieGroup}};
 
 let su3 = LieGroup::new(GroupId::su(3)?)?;
 let three = su3.irrep(&[1, 0])?;
@@ -98,7 +98,7 @@ assert!(su3.dual(&three).dynkin().eq([0, 1])); // the 3̄
 assert_eq!(su3.frobenius_schur_indicator(&three), 0.0);
 
 let su2 = LieGroup::new(GroupId::su(2)?)?;
-let half = su2.irrep_spin(HalfInt::new(1, 2)?)?;
+let half = su2.irrep_spin(spin(1) / 2)?;
 assert_eq!(su2.dual(&half), half);
 assert_eq!(su2.frobenius_schur_indicator(&half), -1.0); // pseudoreal
 Ok::<(), Box<dyn std::error::Error>>(())
@@ -170,11 +170,11 @@ e = 1     √3 · (1/2)      3 · (1/6)    =    [ √3/2   1/2  ]
 This is an orthogonal matrix, as F must be:
 
 ```rust
-use fusion_symbols::{category::{FusionCategory, SymbolBlock}, lie::{GroupId, HalfInt, LieGroup}};
+use fusion_symbols::{category::{FusionCategory, SymbolBlock}, lie::{GroupId, spin, LieGroup}};
 
 let su2 = LieGroup::new(GroupId::su(2)?)?;
-let h = su2.irrep_spin(HalfInt::new(1, 2)?)?;
-let inner = [su2.irrep_spin(HalfInt::new(0, 1)?)?, su2.irrep_spin(HalfInt::new(1, 1)?)?];
+let h = su2.irrep_spin(spin(1) / 2)?;
+let inner = [su2.irrep_spin(spin(0))?, su2.irrep_spin(spin(1))?];
 let r3 = 3f64.sqrt() / 2.0;
 let expected = [[-0.5, r3], [r3, 0.5]];
 for (i, e) in inner.iter().enumerate() {
@@ -204,11 +204,11 @@ coefficients* (its `1 × 1/2` block):
 - `⟨1 0; ½ +½ | ½ +½⟩ = -sqrt(1/3)`, indices `[1, 1, 1, 0]`.
 
 ```rust
-use fusion_symbols::{category::{CgcBlock, GroupRepresentations}, lie::{GroupId, HalfInt, LieGroup}};
+use fusion_symbols::{category::{CgcBlock, GroupRepresentations}, lie::{GroupId, spin, LieGroup}};
 
 let su2 = LieGroup::new(GroupId::su(2)?)?;
-let one = su2.irrep_spin(HalfInt::new(1, 1)?)?;
-let half = su2.irrep_spin(HalfInt::new(1, 2)?)?;
+let one = su2.irrep_spin(spin(1))?;
+let half = su2.irrep_spin(spin(1) / 2)?;
 let c = su2.cgc(&one, &half, &half)?;
 assert_eq!(c.dims(), [3, 2, 2, 1]);
 assert!((c.get([2, 0, 1, 0]) - (2.0f64 / 3.0).sqrt()).abs() < 1e-15);
@@ -226,12 +226,12 @@ is `LieGroup::new(GroupId::u(1)?)`, which also forms tori, U(N) and quotients.
 
 ```rust
 use fusion_symbols::{category::FusionCategory,
-    lie::{GroupId, HalfInt, LieGroup, U1Irrep, U1},
+    lie::{GroupId, LieGroup, U1Irrep, U1, spin},
     product::Product};
 
 let su2 = LieGroup::new(GroupId::su(2)?)?;
 let cat = Product::new((su2.clone(), U1));
-let electron = (su2.irrep_spin(HalfInt::new(1, 2)?)?, U1Irrep::new(1)?);
+let electron = (su2.irrep_spin(spin(1) / 2)?, U1Irrep::new(1)?);
 let pairs: Vec<_> = cat.fusion(&electron, &electron)?.collect();
 assert_eq!(pairs.len(), 2); // spin 0 and spin 1
 assert!(pairs.iter().all(|((_, q), n)| q.charge() == 2 && *n == 1));

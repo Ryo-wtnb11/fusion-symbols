@@ -16,6 +16,12 @@ value/gauge rule noted below.
   `q = e^{+2πi/(k+2)}` braiding. Values are `Complex64`, evaluated in `f64`
   (each F entry within `1e-14` of the exact value); the conventions are in
   `docs/references_categories.md`.
+- `lie::spin(j)` and exact `impl Div<u32> for HalfInt`, so a spin label in
+  source code reads `spin(1) / 2` for spin 1/2 and `spin(1)` for spin 1.
+  Both are arithmetic on literals and panic like integer arithmetic:
+  `spin(j)` when `2j` exceeds `u32::MAX`, the division on a zero divisor or
+  a quotient that is not a half-integer. Run-time values keep the fallible
+  `HalfInt::new`. The examples in the documentation use the new spelling.
 
 ## [0.13.0] - 2026-12-01
 
