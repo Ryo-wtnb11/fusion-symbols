@@ -7,6 +7,12 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
+## [0.14.0] - 2026-12-22
+
+Additions only: no coefficient value, label order or existing public API
+changes. Disk-cache files written by 0.13 are recreated on enable, because a
+file holds one major.minor.
+
 ### Added
 
 - `anyon::SU2k`, the quantum-group category SU(2)_k for `1 ≤ k ≤ 30` in
@@ -16,6 +22,12 @@ value/gauge rule noted below.
   `q = e^{+2πi/(k+2)}` braiding. Values are `Complex64`, evaluated in `f64`
   (each F entry within `1e-14` of the exact value); the conventions are in
   `docs/references_categories.md`.
+- `lie::spin(j)` and exact `impl Div<u32> for HalfInt`, so a spin label in
+  source code reads `spin(1) / 2` for spin 1/2 and `spin(1)` for spin 1.
+  Both are arithmetic on literals and panic like integer arithmetic:
+  `spin(j)` when `2j` exceeds `u32::MAX`, the division on a zero divisor or
+  a quotient that is not a half-integer. Run-time values keep the fallible
+  `HalfInt::new`. The examples in the documentation use the new spelling.
 
 ## [0.13.0] - 2026-12-01
 
@@ -1696,7 +1708,8 @@ consumers may key caches and persisted data on the crate version. Such a
 change ships as a specification edit, a breaking entry in this file,
 regenerated golden values and a semver-breaking release, in one pull request.
 
-[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.13.0...HEAD
+[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.14.0...HEAD
+[0.14.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.2...v0.13.0
 [0.12.2]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.1...v0.12.2
 [0.12.1]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.0...v0.12.1

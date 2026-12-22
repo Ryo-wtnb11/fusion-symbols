@@ -3,7 +3,7 @@
 
 use fusion_symbols::{
     category::FusionCategory,
-    lie::{GroupId, HalfInt, HalfIntError, LieError, LieGroup, RootSystem},
+    lie::{spin, GroupId, HalfInt, HalfIntError, LieError, LieGroup, RootSystem},
 };
 
 fn group(id: GroupId) -> LieGroup {
@@ -118,4 +118,38 @@ fn half_int_rejects_denominators_other_than_one_or_two() {
             ));
         }
     }
+}
+
+#[test]
+fn spin_literals_are_the_halfint_of_that_spin() {
+    assert_eq!(spin(0), HalfInt::new(0, 1).unwrap());
+    assert_eq!(spin(1), HalfInt::new(1, 1).unwrap());
+    assert_eq!(spin(1) / 2, HalfInt::new(1, 2).unwrap());
+    assert_eq!(spin(3) / 2, HalfInt::new(3, 2).unwrap());
+    assert_eq!(spin(2) / 4, spin(1) / 2);
+}
+
+#[test]
+fn spin_literal_equals_the_spin_read_back_from_su2() {
+    let su2 = group(GroupId::su(2).unwrap());
+    // SU(2) Dynkin label a = 2j: [1] is spin 1/2.
+    assert_eq!(su2.irrep(&[1]).unwrap().spin(), Some(spin(1) / 2));
+}
+
+#[test]
+#[should_panic(expected = "not a half-integer")]
+fn spin_division_with_non_half_integer_quotient_panics() {
+    let _ = spin(1) / 3;
+}
+
+#[test]
+#[should_panic(expected = "not a half-integer")]
+fn spin_division_by_zero_panics() {
+    let _ = spin(1) / 0;
+}
+
+#[test]
+#[should_panic(expected = "exceeds u32::MAX")]
+fn spin_whose_double_overflows_panics() {
+    let _ = spin(u32::MAX / 2 + 1);
 }

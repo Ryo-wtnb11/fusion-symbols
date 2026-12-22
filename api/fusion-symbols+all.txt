@@ -1860,6 +1860,9 @@ impl core::hash::Hash for fusion_symbols::lie::HalfInt
 pub fn fusion_symbols::lie::HalfInt::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for fusion_symbols::lie::HalfInt
 impl core::marker::StructuralPartialEq for fusion_symbols::lie::HalfInt
+impl core::ops::arith::Div<u32> for fusion_symbols::lie::HalfInt
+pub type fusion_symbols::lie::HalfInt::Output = fusion_symbols::lie::HalfInt
+pub fn fusion_symbols::lie::HalfInt::div(self, u32) -> fusion_symbols::lie::HalfInt
 pub struct fusion_symbols::lie::LieCgc
 impl core::clone::Clone for fusion_symbols::lie::LieCgc
 pub fn fusion_symbols::lie::LieCgc::clone(&self) -> fusion_symbols::lie::LieCgc
@@ -2073,6 +2076,7 @@ pub fn fusion_symbols::lie::U1Irrep::hash<__H: core::hash::Hasher>(&self, &mut _
 impl core::marker::Copy for fusion_symbols::lie::U1Irrep
 impl core::marker::StructuralPartialEq for fusion_symbols::lie::U1Irrep
 pub fn fusion_symbols::lie::prefill(&fusion_symbols::lie::PrefillRequest, threadteam::exec::Exec<'_>) -> core::result::Result<(), fusion_symbols::lie::LieError>
+pub const fn fusion_symbols::lie::spin(u32) -> fusion_symbols::lie::HalfInt
 pub mod fusion_symbols::product
 #[non_exhaustive] pub enum fusion_symbols::product::ProductError<E0, E1, E2, E3, E4, E5, E6, E7, E8, E9, E10, E11>
 pub fusion_symbols::product::ProductError::Factor
