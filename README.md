@@ -57,7 +57,7 @@ fusion-symbols = "0.14"
 
 The required dependencies include Malachite 0.14 (`malachite-base`,
 `malachite-nz`, `malachite-q`) for exact arithmetic beyond machine words, `num-traits`,
-`num-complex`, `seize` and `threadteam` (without its `parallel`
+`num-complex`, `seize` and `threadteam` 0.7 (without its `parallel`
 feature, so this crate starts no thread pool). Only `disk-cache` adds a
 dependency.
 Use `default-features = false` for the base build without higher-rank groups.

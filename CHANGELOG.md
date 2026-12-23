@@ -7,6 +7,14 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
+No coefficient value changes.
+
+### Breaking
+
+- The required dependency `threadteam` moves from 0.6 to 0.7, so
+  `lie::prefill` takes the `Exec` of `threadteam` 0.7. A caller that mints the
+  token must depend on `threadteam = "0.7"`; a 0.6 token no longer type-checks.
+
 ## [0.14.0] - 2026-12-22
 
 Additions only: no coefficient value, label order or existing public API
