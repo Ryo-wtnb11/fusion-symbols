@@ -60,14 +60,14 @@ malachite-q = "0.14"
 malachite-base = "0.14"
 # Execution token of `lie::prefill`. No `parallel` feature: fs starts no
 # scheduler; a consumer that enables it shares its pool through the token.
-threadteam = { version = "0.6", default-features = false }
+threadteam = { version = "0.7", default-features = false }
 # `disk-cache` only. Bundled SQLite (no system library); no statement cache,
 # so `hashlink` stays out.
 rusqlite = { version = "=0.43.0", default-features = false, features = ["bundled"], optional = true }
 
 [dev-dependencies]
 # Real teams for the prefill tests only.
-threadteam = { version = "0.6", features = ["parallel"] }
+threadteam = { version = "0.7", features = ["parallel"] }
 rand = "0.10"
 rand_chacha = "0.10"
 # Benchmark harness (not a CI gate): small-spin, thousands-tier and cache-hit

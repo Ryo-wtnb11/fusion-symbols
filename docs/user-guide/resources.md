@@ -185,7 +185,7 @@ items, and the lowest-index item's error is returned. The call runs in one
 reset epoch, read before its first cache access, so a reset at any point
 during the call retains nothing it generates afterwards.
 
-`exec` is the caller's `threadteam` token; this crate creates no thread
+`exec` is the caller's `threadteam` 0.7 token; this crate creates no thread
 pool. A library passes the token it was given, and a caller without threads
 passes `Exec::serial()`. On a token that carries a team
 (`Exec::carries_team`), each Cartan channel's exact descent runs one depth
