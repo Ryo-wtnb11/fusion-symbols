@@ -1,4 +1,5 @@
 /// A non-negative half-integer, such as an SU(2) spin `j`, stored as `2j`.
+/// `Display` is `1` or, in lowest terms, `3/2`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash, PartialOrd, Ord)]
 pub struct HalfInt(u32);
 

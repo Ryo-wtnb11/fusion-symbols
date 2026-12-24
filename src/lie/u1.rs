@@ -40,9 +40,16 @@ impl std::error::Error for U1Error {}
 /// TensorKitSectors' `U1Irrep` stores a `HalfInt`; half-integer charges are
 /// not representable here. `Ord` is numeric charge order, not
 /// TensorKitSectors' `isless` (which orders by `|q|` first).
+/// `Display` is the charge: `-1`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct U1Irrep {
     charge: i32,
+}
+
+impl std::fmt::Display for U1Irrep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.charge.fmt(f)
+    }
 }
 
 impl U1Irrep {

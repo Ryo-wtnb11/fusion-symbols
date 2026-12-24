@@ -225,6 +225,23 @@ assert!(so3.irrep_spin(spin(1) / 2).is_err());
 Ok::<(), Box<dyn std::error::Error>>(())
 ```
 
+## Printed form
+
+`Display` prints a label without its group. A rank-one factor prints its spin,
+a U(1) factor its charge, and a simple factor of higher rank its
+Dynkin labels. Any other group prints its factors as a tuple, tori last.
+
+| Group | Constructor arguments | Printed |
+|---|---|---|
+| SU(2) | `[1]` | `1/2` |
+| U(1) | `[]`, charge `[-1]` | `-1` |
+| SU(3) | `[1, 0]` | `(1, 0)` |
+| Spin(4) | `[2, 1]` | `(1, 1/2)` |
+| U(3) | `[1, 0]`, charge `[1]` | `((1, 0), 1)` |
+
+SU(2) therefore prints `1` for the label `[2]`: the text is the spin, as in
+TensorKitSectors, not the Dynkin label.
+
 ## References
 
 - N. Bourbaki, *Lie Groups and Lie Algebras*, Chapters 4–6, Springer (2002),

@@ -12,6 +12,7 @@ use malachite_q::Rational;
 /// Valid labels (`cu1irrep.jl` constructor): `(0, 0)` = `0+`, `(0, 1)` =
 /// `0-`, and `(j, 2)` for `j > 0`. Fields are private so only those exist.
 /// `Ord` is TensorKitSectors' `isless`: by charge, then `0+` before `0-`.
+/// `Display` is `(j, s)`: `(0, 0)`, `(0, 1)`, `(1/2, 2)`.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct CU1Irrep {
     twice_charge: u32,
@@ -53,6 +54,12 @@ impl std::fmt::Display for CU1Error {
 }
 
 impl std::error::Error for CU1Error {}
+
+impl std::fmt::Display for CU1Irrep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        write!(f, "({}, {})", self.charge(), self.s)
+    }
+}
 
 impl CU1Irrep {
     /// The unit `0+`, TensorKitSectors `CU1Irrep(0, 0)`.

@@ -99,6 +99,12 @@ impl std::hash::Hash for LieGroup {
 /// A validated representation, including its group's identity. Rank-one
 /// labels are stored inline, without allocation. Higher-rank clones share their
 /// exact payload, including dimension and conjugate coordinates; duals need no cache.
+///
+/// `Display` prints the label without its group: the spin for a rank-one factor
+/// (`1/2`), the charge for U(1) (`-1`), and the Dynkin labels
+/// for a simple factor of higher rank (`(1, 0)`). Any other group prints its
+/// factors in coordinate order, tori last: `(1/2, 1)` for U(2),
+/// `((1, 0), 1)` for U(3), `()` for the trivial group.
 #[derive(Clone, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct LieIrrep {
     group: GroupId,
@@ -115,6 +121,28 @@ enum LiePayload {
     Torus(U1Irrep),
     Simple(general::Irrep),
     Composite(Arc<Vec<LieIrrep>>),
+}
+
+impl std::fmt::Display for LieIrrep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match &self.payload {
+            LiePayload::RankOne(dj) => HalfInt::from_doubled(*dj).fmt(f),
+            LiePayload::Torus(q) => q.fmt(f),
+            LiePayload::Simple(a) => write_tuple(f, a.dynkin()),
+            LiePayload::Composite(factors) => write_tuple(f, factors.iter()),
+        }
+    }
+}
+
+fn write_tuple(
+    f: &mut std::fmt::Formatter<'_>,
+    items: impl IntoIterator<Item = impl std::fmt::Display>,
+) -> std::fmt::Result {
+    f.write_str("(")?;
+    for (i, item) in items.into_iter().enumerate() {
+        write!(f, "{}{item}", if i == 0 { "" } else { ", " })?;
+    }
+    f.write_str(")")
 }
 
 struct DynkinLabels<'a> {

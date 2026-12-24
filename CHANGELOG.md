@@ -7,6 +7,20 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
+### Added
+
+- `Display` for the object labels `U1Irrep`, `ZNIrrep`, `CU1Irrep`,
+  `FermionParityIrrep`, `SU2kIrrep` and `LieIrrep`: the compact text of
+  TensorKitSectors, without the type, group, modulus or level (`-1`, `2`,
+  `(1/2, 2)`, `1`, `1/2`). `LieIrrep` prints a spin, a charge, Dynkin labels
+  `(1, 0)`, or the tuple of its factors `((1, 0), 1)`. Labels of one category
+  print differently; labels of different categories may print alike.
+
+### Changed
+
+- `Display` for `TableObject` prints the one-based source index alone (`3`,
+  before `object 3`), like the other labels.
+
 ## [0.15.0] - 2026-12-24
 
 No coefficient value changes. Disk-cache files written by 0.14 are recreated on

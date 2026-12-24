@@ -100,11 +100,18 @@ impl std::error::Error for SU2kError {}
 /// A simple object of SU(2)_k: a spin `j ≤ k/2` tagged with its level.
 ///
 /// Category methods panic on an object of another level. `Ord` compares the
-/// level, then the spin.
+/// level, then the spin. `Display` is the spin alone (`1/2`): the level names
+/// the category, not the object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct SU2kIrrep {
     level: u8,
     twice_spin: u8,
+}
+
+impl std::fmt::Display for SU2kIrrep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.spin().fmt(f)
+    }
 }
 
 impl SU2kIrrep {
