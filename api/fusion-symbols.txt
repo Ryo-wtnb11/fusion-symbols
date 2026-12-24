@@ -108,6 +108,8 @@ impl core::cmp::PartialOrd for fusion_symbols::anyon::SU2kIrrep
 pub fn fusion_symbols::anyon::SU2kIrrep::partial_cmp(&self, &fusion_symbols::anyon::SU2kIrrep) -> core::option::Option<core::cmp::Ordering>
 impl core::fmt::Debug for fusion_symbols::anyon::SU2kIrrep
 pub fn fusion_symbols::anyon::SU2kIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::anyon::SU2kIrrep
+pub fn fusion_symbols::anyon::SU2kIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for fusion_symbols::anyon::SU2kIrrep
 pub fn fusion_symbols::anyon::SU2kIrrep::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for fusion_symbols::anyon::SU2kIrrep
@@ -1405,6 +1407,8 @@ impl core::cmp::PartialOrd for fusion_symbols::fermion::FermionParityIrrep
 pub fn fusion_symbols::fermion::FermionParityIrrep::partial_cmp(&self, &fusion_symbols::fermion::FermionParityIrrep) -> core::option::Option<core::cmp::Ordering>
 impl core::fmt::Debug for fusion_symbols::fermion::FermionParityIrrep
 pub fn fusion_symbols::fermion::FermionParityIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::fermion::FermionParityIrrep
+pub fn fusion_symbols::fermion::FermionParityIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for fusion_symbols::fermion::FermionParityIrrep
 pub fn fusion_symbols::fermion::FermionParityIrrep::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for fusion_symbols::fermion::FermionParityIrrep
@@ -1508,6 +1512,8 @@ pub fn fusion_symbols::finite::ZNIrrep::eq(&self, &fusion_symbols::finite::ZNIrr
 impl core::cmp::PartialOrd for fusion_symbols::finite::ZNIrrep
 pub fn fusion_symbols::finite::ZNIrrep::partial_cmp(&self, &fusion_symbols::finite::ZNIrrep) -> core::option::Option<core::cmp::Ordering>
 impl core::fmt::Debug for fusion_symbols::finite::ZNIrrep
+pub fn fusion_symbols::finite::ZNIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::finite::ZNIrrep
 pub fn fusion_symbols::finite::ZNIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for fusion_symbols::finite::ZNIrrep
 pub fn fusion_symbols::finite::ZNIrrep::hash<__H: core::hash::Hasher>(&self, &mut __H)
@@ -1727,6 +1733,8 @@ impl core::cmp::PartialOrd for fusion_symbols::lie::CU1Irrep
 pub fn fusion_symbols::lie::CU1Irrep::partial_cmp(&self, &fusion_symbols::lie::CU1Irrep) -> core::option::Option<core::cmp::Ordering>
 impl core::fmt::Debug for fusion_symbols::lie::CU1Irrep
 pub fn fusion_symbols::lie::CU1Irrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::lie::CU1Irrep
+pub fn fusion_symbols::lie::CU1Irrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for fusion_symbols::lie::CU1Irrep
 pub fn fusion_symbols::lie::CU1Irrep::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::Copy for fusion_symbols::lie::CU1Irrep
@@ -1934,6 +1942,8 @@ impl core::cmp::PartialOrd for fusion_symbols::lie::LieIrrep
 pub fn fusion_symbols::lie::LieIrrep::partial_cmp(&self, &fusion_symbols::lie::LieIrrep) -> core::option::Option<core::cmp::Ordering>
 impl core::fmt::Debug for fusion_symbols::lie::LieIrrep
 pub fn fusion_symbols::lie::LieIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::lie::LieIrrep
+pub fn fusion_symbols::lie::LieIrrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for fusion_symbols::lie::LieIrrep
 pub fn fusion_symbols::lie::LieIrrep::hash<__H: core::hash::Hasher>(&self, &mut __H)
 impl core::marker::StructuralPartialEq for fusion_symbols::lie::LieIrrep
@@ -2030,6 +2040,8 @@ pub fn fusion_symbols::lie::U1Irrep::eq(&self, &fusion_symbols::lie::U1Irrep) ->
 impl core::cmp::PartialOrd for fusion_symbols::lie::U1Irrep
 pub fn fusion_symbols::lie::U1Irrep::partial_cmp(&self, &fusion_symbols::lie::U1Irrep) -> core::option::Option<core::cmp::Ordering>
 impl core::fmt::Debug for fusion_symbols::lie::U1Irrep
+pub fn fusion_symbols::lie::U1Irrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
+impl core::fmt::Display for fusion_symbols::lie::U1Irrep
 pub fn fusion_symbols::lie::U1Irrep::fmt(&self, &mut core::fmt::Formatter<'_>) -> core::fmt::Result
 impl core::hash::Hash for fusion_symbols::lie::U1Irrep
 pub fn fusion_symbols::lie::U1Irrep::hash<__H: core::hash::Hasher>(&self, &mut __H)

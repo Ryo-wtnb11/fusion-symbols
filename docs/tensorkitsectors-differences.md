@@ -42,6 +42,7 @@ even to absent channels. See [validation](overview.md#validation-and-errors).
 | U(1) | Integer `i32` charges, excluding `i32::MIN`; half-integer charges cannot be represented |
 | CU(1) | `CU1Irrep::new(j: HalfInt, s)` with validated `s`; `2j` spans the full `u32` range; separate category provider |
 | Tables | Validated one-based source indices with a private catalog tag, rather than named TKS objects |
+| Printed form | `Display` is TKS's compact form (the one used when the type is known); tables print the source index instead of `:I`, `:σ`; SU(N), N ≥ 3, prints Dynkin labels, SUNRepresentations' `"dynkin"` display mode, not its default partition weight |
 
 ## Object enumeration
 

@@ -18,6 +18,7 @@ mod group_totality;
 mod groupmath_oracle;
 mod irrep_constructors;
 mod isomorphism;
+mod label_display;
 mod lie_composite;
 mod lie_exceptional;
 mod lie_overflow;

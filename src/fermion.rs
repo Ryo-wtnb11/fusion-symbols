@@ -21,10 +21,17 @@ use std::convert::Infallible;
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Hash)]
 pub struct FermionParity;
 
-/// Validated parity object, ordered with the unit first.
+/// Validated parity object, ordered with the unit first. `Display` is `0` for
+/// even and `1` for odd.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct FermionParityIrrep {
     odd: bool,
+}
+
+impl std::fmt::Display for FermionParityIrrep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        u8::from(self.odd).fmt(f)
+    }
 }
 
 impl FermionParityIrrep {

@@ -32,11 +32,18 @@ impl std::error::Error for ZNError {}
 ///
 /// TensorKitSectors `ZNIrrep{N}` / `LargeZNIrrep{N}` fix `N` in the type; here
 /// it is a runtime value. Category methods panic on a foreign modulus.
-/// `Ord` compares the modulus, then the charge.
+/// `Ord` compares the modulus, then the charge. `Display` is the charge alone
+/// (`2`): the modulus names the category, not the object.
 #[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Hash)]
 pub struct ZNIrrep {
     modulus: NonZeroU32,
     charge: u32,
+}
+
+impl std::fmt::Display for ZNIrrep {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        self.charge.fmt(f)
+    }
 }
 
 impl ZNIrrep {

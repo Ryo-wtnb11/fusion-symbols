@@ -10,6 +10,9 @@
 use num_complex::Complex64;
 
 /// A validated object in one shipped category, with a one-based source index.
+/// `Display` is that index (`1` is the unit), which is
+/// [`object_index`](crate::category::FusionCategory::object_index)` + 1`; the
+/// tables carry no object names.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Ord, PartialOrd, Hash)]
 pub struct TableObject {
     pub(super) table_id: u32,
@@ -17,7 +20,7 @@ pub struct TableObject {
 }
 impl core::fmt::Display for TableObject {
     fn fmt(&self, f: &mut core::fmt::Formatter<'_>) -> core::fmt::Result {
-        write!(f, "object {}", self.index)
+        self.index.fmt(f)
     }
 }
 
