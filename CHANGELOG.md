@@ -7,6 +7,11 @@ value/gauge rule noted below.
 
 ## [Unreleased]
 
+## [0.15.1] - 2026-12-28
+
+No coefficient value or existing API signature changes. Disk-cache files written
+by 0.15.0 stay valid.
+
 ### Added
 
 - `Display` for the object labels `U1Irrep`, `ZNIrrep`, `CU1Irrep`,
@@ -1736,7 +1741,8 @@ consumers may key caches and persisted data on the crate version. Such a
 change ships as a specification edit, a breaking entry in this file,
 regenerated golden values and a semver-breaking release, in one pull request.
 
-[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.15.0...HEAD
+[Unreleased]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.15.1...HEAD
+[0.15.1]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.15.0...v0.15.1
 [0.15.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.14.0...v0.15.0
 [0.14.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.13.0...v0.14.0
 [0.13.0]: https://github.com/Ryo-wtnb11/fusion-symbols/compare/v0.12.2...v0.13.0
