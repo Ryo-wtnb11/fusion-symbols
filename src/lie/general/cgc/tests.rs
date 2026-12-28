@@ -3191,6 +3191,27 @@ mod exact_fr {
         check_f(RootSystem::C(2), [v, v, v, v, adj, adj]);
     }
 
+    /// F and R whose factors have different dimensions, against the oracle
+    /// only: SU(3) `F^{10,8,3}_15[27, 15]`, and Sp(4) `R^{16,35}_20` and
+    /// `R^{35,16}_20`, two asymmetric `2 × 2` blocks. The wider seed column is
+    /// `(a,b,c)` in the first and `(b,a,c)` in the second, so each side leads
+    /// the join once.
+    #[test]
+    fn unequal_dimensions_are_the_oracle() {
+        let (ten, eight, three) = (&[3i64, 0][..], &[1i64, 1][..], &[1i64, 0][..]);
+        let (fifteen, twenty_seven) = (&[2i64, 1][..], &[2i64, 2][..]);
+        let f = [ten, eight, three, fifteen, twenty_seven, fifteen];
+        assert_eq!(check_f(RootSystem::A(2), f).len(), 1);
+        let (sixteen, thirty_five, twenty) = (&[1i64, 1][..], &[2i64, 1][..], &[3i64, 0][..]);
+        for r in [
+            [sixteen, thirty_five, twenty],
+            [thirty_five, sixteen, twenty],
+        ] {
+            let want = check_r(RootSystem::C(2), r);
+            assert!(want.len() == 4 && want[1] != want[2]);
+        }
+    }
+
     /// SU(3) R against the oracle and hand values: `R^{33}_{3̄} = −1` and
     /// `R^{88}_8 = [[−2/7, 3√5/7], [3√5/7, 2/7]]`.
     #[test]
