@@ -12,15 +12,14 @@
 //!
 //! CGC are sparse, and each F/R element is a sum over matched magnetic-index
 //! keys, so the contraction is a sequence of sparse joins over shared magnetic
-//! indices. Every CGC entry is `X·√(ρ_μ n^a n^b/n^c)` with an integer `X`
-//! (the exact channel, `docs/gauge_cartan.md` §9), and with `n = ν g/Δ` the
-//! square roots of a contraction factor out: the entry is an integer sum `S`
-//! under one radical per leg ([`RadicalBlock`]). The sums are exact, so their
-//! order is free; the block is rounded once, in the rounding layer.
+//! indices, whose entries are grouped by index ([`Grouped`]). Every CGC entry
+//! is `X·√(ρ_μ n^a n^b/n^c)` with an integer `X` (the exact channel,
+//! `docs/gauge_cartan.md` §9), and with `n = ν g/Δ` the square roots of a
+//! contraction factor out: the entry is an integer sum `S` under one radical
+//! per leg ([`RadicalBlock`]). The sums are exact, so their order is free; the
+//! block is rounded once, in the rounding layer.
 
 mod accum;
-
-use std::collections::{HashMap, HashSet};
 
 use malachite_base::num::arithmetic::traits::Gcd;
 use malachite_nz::natural::Natural;
@@ -109,6 +108,11 @@ fn bit_len(w: &[u64]) -> u64 {
     })
 }
 
+/// The most significant bits of any of `mags`.
+fn widest<'a>(mags: impl Iterator<Item = &'a [u64]>) -> u64 {
+    mags.map(bit_len).max().unwrap_or(0)
+}
+
 /// Entry `j` of `col`, read in place.
 fn entry<'a>(col: &ColumnCoords<'a>, j: usize) -> Signed<'a> {
     Signed {
@@ -117,22 +121,28 @@ fn entry<'a>(col: &ColumnCoords<'a>, j: usize) -> Signed<'a> {
     }
 }
 
-/// Every entry `(m_a, m_b, m_c, μ, X)` of an exact channel.
-fn channel_entries<'a>(
+/// The entries `(m_a, m_b, m_c, μ, X)` of an exact channel at the `m_c` that
+/// the seeds `by_mc` reach.
+fn channel_entries<'a, T: Copy>(
     ch: &'a ExactCgc,
-) -> impl Iterator<Item = (u32, u32, u32, usize, Signed<'a>)> + 'a {
-    (0..ch.column_ends().len()).flat_map(move |k| {
-        let col = ch.column_coords(k);
-        let (mc, mu) = (col.mc() as u32, col.mu());
-        (0..col.pairs().len()).map(move |j| {
-            let (ma, mb) = col.pairs()[j];
-            (ma, mb, mc, mu, entry(&col, j))
+    by_mc: &'a Grouped<T>,
+) -> impl Iterator<Item = (u32, u32, u32, usize, Signed<'a>)> + Clone + 'a {
+    (0..ch.column_ends().len())
+        .map(|k| ch.column_coords(k))
+        .filter(|col| !by_mc.get(col.mc() as u32).is_empty())
+        .flat_map(|col| {
+            let (mc, mu) = (col.mc() as u32, col.mu());
+            (0..col.pairs().len()).map(move |j| {
+                let (ma, mb) = col.pairs()[j];
+                (ma, mb, mc, mu, entry(&col, j))
+            })
         })
-    })
 }
 
 /// Every entry `(m_a, m_b, μ, X)` of a seed set.
-fn seed_entries(s: &HighestColumn) -> impl Iterator<Item = (u32, u32, usize, Signed<'_>)> + '_ {
+fn seed_entries(
+    s: &HighestColumn,
+) -> impl Iterator<Item = (u32, u32, usize, Signed<'_>)> + Clone + '_ {
     (0..s.mult()).flat_map(move |mu| {
         let col = s.column_coords(mu);
         (0..col.pairs().len()).map(move |j| {
@@ -140,6 +150,56 @@ fn seed_entries(s: &HighestColumn) -> impl Iterator<Item = (u32, u32, usize, Sig
             (ma, mb, mu, entry(&col, j))
         })
     })
+}
+
+/// Items grouped by a magnetic index, each group in its input order.
+struct Grouped<T> {
+    /// The end of every group; a group starts where the one before it ends.
+    ends: Vec<usize>,
+    items: Vec<T>,
+}
+
+impl<T: Copy> Grouped<T> {
+    /// `items` by `key`, below `n`: a counting sort, linear in both. It is
+    /// stable, so grouping by one index and then by another sorts by both.
+    fn new(n: usize, items: impl Iterator<Item = T> + Clone, key: impl Fn(&T) -> u32) -> Self {
+        let mut ends = vec![0usize; n];
+        for x in items.clone() {
+            ends[key(&x) as usize] += 1;
+        }
+        let mut start = 0;
+        for e in &mut ends {
+            start += std::mem::replace(e, start);
+        }
+        let mut sorted: Vec<T> = items.clone().next().map_or(Vec::new(), |x| vec![x; start]);
+        for x in items {
+            let at = &mut ends[key(&x) as usize];
+            sorted[*at] = x;
+            *at += 1;
+        }
+        Self {
+            ends,
+            items: sorted,
+        }
+    }
+
+    fn get(&self, k: u32) -> &[T] {
+        let k = k as usize;
+        let start = if k == 0 { 0 } else { self.ends[k - 1] };
+        &self.items[start..self.ends[k]]
+    }
+
+    /// How many groups are nonempty.
+    fn occupied(&self) -> u64 {
+        (0..self.ends.len() as u32)
+            .filter(|&k| !self.get(k).is_empty())
+            .count() as u64
+    }
+
+    /// The items sorted by `key` and then by the present grouping.
+    fn regroup(self, n: usize, key: impl Fn(&T) -> u32) -> Self {
+        Self::new(n, self.items.iter().copied(), key)
+    }
 }
 
 fn seed_vertices(s: &HighestColumn) -> Vec<Radicand> {
@@ -200,69 +260,44 @@ pub(crate) fn f_exact(x: &FInputs<'_>) -> Result<RadicalBlock<4>, LieError> {
     }
     let [n1, n2, n3, n4] = dims;
     let (n12, n34) = (n1 * n2, n3 * n4);
-    let mut bits = [0u64; 4];
-    // B by m_e → (m_c, ν, X); D by m_f → (m_a, λ, X).
-    let mut b_by: HashMap<u32, Vec<(u32, usize, Signed<'_>)>> = HashMap::new();
-    for (me, mc, nu, s) in seed_entries(x.b) {
-        bits[1] = bits[1].max(bit_len(s.mag));
-        b_by.entry(me).or_default().push((mc, nu, s));
-    }
-    let mut d_by: HashMap<u32, Vec<(u32, usize, Signed<'_>)>> = HashMap::new();
-    for (ma, mf, lambda, s) in seed_entries(x.d) {
-        bits[3] = bits[3].max(bit_len(s.mag));
-        d_by.entry(mf).or_default().push((ma, lambda, s));
-    }
-    // The keys `(m_a, m_b, m_c)` both joins reach.
-    let mut ab_keys = HashSet::new();
-    for (ma, mb, me, _, s) in channel_entries(x.a) {
-        bits[0] = bits[0].max(bit_len(s.mag));
-        for &(mc, ..) in b_by.get(&me).into_iter().flatten() {
-            ab_keys.insert((ma, mb, mc));
-        }
-    }
-    let mut keys = HashMap::new();
-    for (mb, mc, mf, _, s) in channel_entries(x.cb) {
-        bits[2] = bits[2].max(bit_len(s.mag));
-        for &(ma, ..) in d_by.get(&mf).into_iter().flatten() {
-            if ab_keys.contains(&(ma, mb, mc)) {
-                let next = keys.len();
-                keys.entry((ma, mb, mc)).or_insert(next);
-            }
-        }
-    }
-    drop(ab_keys);
     let [na, nb, nc, nd] = x.norms;
+    let ([da, db, de], [_, dc, df]) = (x.a.dims(), x.cb.dims());
+    // B by m_e and D by m_f; then A by (m_b, m_a) and C by (m_b, m_c). Seeds
+    // may reach little of a full channel, so only the entries of A and C that
+    // share their m_e, m_a or m_f, m_c with one are copied.
+    let b = Grouped::new(de, seed_entries(x.b), |t| t.0);
+    let d = Grouped::new(df, seed_entries(x.d), |t| t.1);
+    let (mut has_a, mut has_c) = (vec![false; da], vec![false; dc]);
+    d.items.iter().for_each(|t| has_a[t.0 as usize] = true);
+    b.items.iter().for_each(|t| has_c[t.1 as usize] = true);
+    let a = channel_entries(x.a, &b).filter(|t| has_a[t.0 as usize]);
+    let a = Grouped::new(da, a, |t| t.0).regroup(db, |t| t.1);
+    let c = channel_entries(x.cb, &d).filter(|t| has_c[t.1 as usize]);
+    let c = Grouped::new(dc, c, |t| t.1).regroup(db, |t| t.0);
     let plan = choose(&Bounds {
         sides: [
             Side::Joined {
-                bits: [bits[0], bits[1]],
-                terms: b_by.len() as u64,
+                bits: [
+                    widest(a.items.iter().map(|t| t.4.mag)),
+                    widest(b.items.iter().map(|t| t.3.mag)),
+                ],
+                terms: b.occupied(),
             },
             Side::Joined {
-                bits: [bits[2], bits[3]],
-                terms: d_by.len() as u64,
+                bits: [
+                    widest(c.items.iter().map(|t| t.4.mag)),
+                    widest(d.items.iter().map(|t| t.3.mag)),
+                ],
+                terms: d.occupied(),
             },
         ],
         w_bits: na.nu().max_bits() + nb.nu().max_bits() + nc.nu().max_bits(),
-        terms: keys.len() as u64,
+        // One product per key, and no more keys than products of `AB`; the
+        // count only guards the lazy columns, so it needs no tighter bound.
+        terms: a.items.iter().map(|t| b.get(t.2).len() as u64).sum(),
     });
-    let cells = |n: usize| crate::lie::checked_size([keys.len().max(1), n]);
-    let mut ab = JoinAcc::new(&plan, cells(n12)?);
-    for (ma, mb, me, mu, sa) in channel_entries(x.a) {
-        for &(mc, nu, sb) in b_by.get(&me).into_iter().flatten() {
-            if let Some(&i) = keys.get(&(ma, mb, mc)) {
-                ab.add(i * n12 + mu * n2 + nu, sa, sb);
-            }
-        }
-    }
-    let mut cd = JoinAcc::new(&plan, cells(n34)?);
-    for (mb, mc, mf, kappa, sc) in channel_entries(x.cb) {
-        for &(ma, lambda, sd) in d_by.get(&mf).into_iter().flatten() {
-            if let Some(&i) = keys.get(&(ma, mb, mc)) {
-                cd.add(i * n34 + kappa * n4 + lambda, sc, sd);
-            }
-        }
-    }
+    let mut ab = JoinAcc::new(&plan, 0);
+    let mut cd = JoinAcc::new(&plan, 0);
     let w_on_left = !matches!(
         plan,
         Plan::Fixed {
@@ -276,29 +311,78 @@ pub(crate) fn f_exact(x: &FInputs<'_>) -> Result<RadicalBlock<4>, LieError> {
         vec![(false, Vec::new()); n34],
     );
     let (mut w, mut tmp) = (Vec::new(), Vec::new());
-    for (&(ma, mb, mc), &i) in &keys {
-        let parts = [
-            na.nu().magnitude(ma as usize),
-            nb.nu().magnitude(mb as usize),
-            nc.nu().magnitude(mc as usize),
-        ];
-        weight(&mut w, &parts, &mut tmp);
-        for (c, (neg, mag)) in l.iter_mut().enumerate() {
-            *neg = ab.take(i * n12 + c, mag);
+    // One m_b at a time. AB meets its keys by m_a and CD meets them by m_c, so
+    // the keys of one m_c are chained: `at_c` holds the newest and each key,
+    // `(m_a, m_c, before)`, the one before it.
+    const NONE: usize = usize::MAX;
+    let mut keys: Vec<(u32, u32, usize)> = Vec::new();
+    let (mut at_a, mut at_c) = (vec![NONE; da], vec![NONE; dc]);
+    for mb in 0..db as u32 {
+        for row in a.get(mb).chunk_by(|s, t| s.0 == t.0) {
+            let first = keys.len();
+            for &(ma, _, me, mu, sa) in row {
+                for &(_, mc, nu, sb) in b.get(me) {
+                    let at = &mut at_c[mc as usize];
+                    if *at == NONE || *at < first {
+                        keys.push((ma, mc, *at));
+                        *at = keys.len() - 1;
+                        ab.grow(crate::lie::checked_size([keys.len(), n12])?);
+                    }
+                    ab.add(*at * n12 + mu * n2 + nu, sa, sb);
+                }
+            }
         }
-        for (c, (neg, mag)) in r.iter_mut().enumerate() {
-            *neg = cd.take(i * n34 + c, mag);
+        cd.grow(crate::lie::checked_size([keys.len(), n34])?);
+        for column in c.get(mb).chunk_by(|s, t| s.1 == t.1) {
+            let newest = at_c[column[0].1 as usize];
+            let mut i = newest;
+            while let Some(&(ma, _, before)) = keys.get(i) {
+                at_a[ma as usize] = i;
+                i = before;
+            }
+            for &(_, _, mf, kappa, sc) in column {
+                for &(ma, _, lambda, sd) in d.get(mf) {
+                    let i = at_a[ma as usize];
+                    if i != NONE {
+                        cd.add(i * n34 + kappa * n4 + lambda, sc, sd);
+                    }
+                }
+            }
+            i = newest;
+            while let Some(&(ma, _, before)) = keys.get(i) {
+                at_a[ma as usize] = NONE;
+                i = before;
+            }
         }
-        for (_, mag) in if w_on_left { &mut l } else { &mut r } {
-            scale(mag, &w, &mut tmp);
-        }
-        for (p, (ln, lm)) in l.iter().enumerate().filter(|(_, (_, m))| !m.is_empty()) {
-            for (q, (rn, rm)) in r.iter().enumerate().filter(|(_, (_, m))| !m.is_empty()) {
-                sum.add(
-                    p * n34 + q,
-                    Signed { neg: *ln, mag: lm },
-                    Signed { neg: *rn, mag: rm },
-                );
+        for (i, (ma, mc, _)) in keys.drain(..).enumerate() {
+            at_c[mc as usize] = NONE;
+            // Taking a cell clears it for the next m_b.
+            for (c, (neg, mag)) in l.iter_mut().enumerate() {
+                *neg = ab.take(i * n12 + c, mag);
+            }
+            for (c, (neg, mag)) in r.iter_mut().enumerate() {
+                *neg = cd.take(i * n34 + c, mag);
+            }
+            if r.iter().all(|(_, m)| m.is_empty()) {
+                continue;
+            }
+            let parts = [
+                na.nu().magnitude(ma as usize),
+                nb.nu().magnitude(mb as usize),
+                nc.nu().magnitude(mc as usize),
+            ];
+            weight(&mut w, &parts, &mut tmp);
+            for (_, mag) in if w_on_left { &mut l } else { &mut r } {
+                scale(mag, &w, &mut tmp);
+            }
+            for (p, (ln, lm)) in l.iter().enumerate().filter(|(_, (_, m))| !m.is_empty()) {
+                for (q, (rn, rm)) in r.iter().enumerate().filter(|(_, (_, m))| !m.is_empty()) {
+                    sum.add(
+                        p * n34 + q,
+                        Signed { neg: *ln, mag: lm },
+                        Signed { neg: *rn, mag: rm },
+                    );
+                }
             }
         }
     }
@@ -321,24 +405,16 @@ pub(crate) fn r_exact(x: &RInputs<'_>) -> Result<RadicalBlock<2>, LieError> {
     if n == 0 {
         return RadicalBlock::zeros([0, 0]).ok_or(LieError::LabelOverflow);
     }
-    let mut bits = [0u64; 2];
-    // `(b,a,c)` by `(m_a, m_b)` → (ν, X).
-    let mut by: HashMap<(u32, u32), Vec<(usize, Signed<'_>)>> = HashMap::new();
-    for (mb, ma, nu, s) in seed_entries(x.ba) {
-        bits[1] = bits[1].max(bit_len(s.mag));
-        by.entry((ma, mb)).or_default().push((nu, s));
-    }
-    for (.., s) in seed_entries(x.ab) {
-        bits[0] = bits[0].max(bit_len(s.mag));
-    }
     let [na, nb, nc] = x.norms;
+    let bits = |s| widest(seed_entries(s).map(|t| t.3.mag));
     let plan = choose(&Bounds {
         sides: [
-            Side::Direct { bits: bits[0] },
-            Side::Direct { bits: bits[1] },
+            Side::Direct { bits: bits(x.ab) },
+            Side::Direct { bits: bits(x.ba) },
         ],
         w_bits: na.nu().max_bits() + nb.nu().max_bits(),
-        terms: by.len() as u64,
+        // One product per pair, and no more pairs than entries.
+        terms: seed_entries(x.ba).count() as u64,
     });
     let w_on_left = !matches!(
         plan,
@@ -347,32 +423,56 @@ pub(crate) fn r_exact(x: &RInputs<'_>) -> Result<RadicalBlock<2>, LieError> {
             ..
         }
     );
+    // The side that `w` multiplies leads, so each of its entries is scaled
+    // once; the other is sorted by the leader's pairs. The leader's pairs
+    // ascend within one multiplicity index, so each search gallops from the
+    // last. Why not `Grouped`: a seed column may have far fewer entries than
+    // `a` and `b` have states.
+    let ((lead, n1), (other, n2)) = if w_on_left {
+        ((x.ab, na), (x.ba, nb))
+    } else {
+        ((x.ba, nb), (x.ab, na))
+    };
+    let mut other: Vec<_> = seed_entries(other).collect();
+    other.sort_unstable_by_key(|t| (t.1, t.0));
     let mut sum = SumAcc::new(&plan, crate::lie::checked_size([n, n])?);
     let (mut w, mut tmp, mut side) = (Vec::new(), Vec::new(), Vec::new());
-    for (ma, mb, mu, sa) in seed_entries(x.ab) {
-        let Some(list) = by.get(&(ma, mb)) else {
+    let (mut at, mut last) = (0, (0, 0));
+    for (m1, m2, i, s) in seed_entries(lead) {
+        if (m1, m2) < last {
+            at = 0;
+        }
+        last = (m1, m2);
+        let mut step = 1;
+        while other.get(at + step).is_some_and(|t| (t.1, t.0) < last) {
+            at += step;
+            step *= 2;
+        }
+        let end = other.len().min(at + step + 1);
+        at += other[at..end].partition_point(|t| (t.1, t.0) < last);
+        let list = &other[at..];
+        let mut equal = list
+            .iter()
+            .take_while(|t| (t.1, t.0) == (m1, m2))
+            .peekable();
+        if equal.peek().is_none() {
             continue;
-        };
+        }
         let parts = [
-            na.nu().magnitude(ma as usize),
-            nb.nu().magnitude(mb as usize),
+            n1.nu().magnitude(m1 as usize),
+            n2.nu().magnitude(m2 as usize),
         ];
         weight(&mut w, &parts, &mut tmp);
-        for &(nu, sb) in list {
-            let (scaled, other) = if w_on_left { (sa, sb) } else { (sb, sa) };
-            side.clear();
-            side.extend_from_slice(trimmed_words(scaled.mag));
-            scale(&mut side, &w, &mut tmp);
-            let scaled = Signed {
-                neg: scaled.neg,
-                mag: &side,
-            };
-            let (l, r) = if w_on_left {
-                (scaled, other)
-            } else {
-                (other, scaled)
-            };
-            sum.add(mu * n + nu, l, r);
+        side.clear();
+        side.extend_from_slice(trimmed_words(s.mag));
+        scale(&mut side, &w, &mut tmp);
+        let scaled = Signed {
+            neg: s.neg,
+            mag: &side,
+        };
+        for &(_, _, j, t) in equal {
+            let cell = if w_on_left { i * n + j } else { j * n + i };
+            sum.add(cell, scaled, t);
         }
     }
     let legs = [seed_vertices(x.ab), seed_vertices(x.ba)];

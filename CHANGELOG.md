@@ -20,6 +20,9 @@ value/gauge rule noted below.
 
 - `Display` for `TableObject` prints the one-based source index alone (`3`,
   before `object 3`), like the other labels.
+- The exact F and R contractions join their Clebsch-Gordan entries through
+  index offsets (F) and a sorted search (R) instead of hash maps. No returned
+  bit changes.
 
 ## [0.15.0] - 2026-12-24
 

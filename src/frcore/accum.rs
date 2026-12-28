@@ -188,6 +188,18 @@ impl JoinAcc {
         }
     }
 
+    /// Extends to at least `cells` cells, the new ones zero.
+    pub(crate) fn grow(&mut self, cells: usize) {
+        match self {
+            Self::Word(v) if v.len() < cells => v.resize(cells, 0),
+            Self::Wide { words, cols } if cols.len() < cells * 4 * *words => {
+                cols.resize(cells * 4 * *words, 0);
+            }
+            Self::Big(v) if v.len() < cells => v.resize(cells, Integer::from(0)),
+            _ => {}
+        }
+    }
+
     /// Adds `x·y` to `cell`. On the fixed path both operands have at most
     /// the plan's join words (high zero words trimmed first), and `i64`
     /// magnitudes on [`Join::Word`].
